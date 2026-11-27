@@ -20,24 +20,28 @@
     if (!alarmHost || !alarmHost.isConnected) {
       alarmHost = document.createElement("div");
       alarmHost.id = "aegisqro-alarm-host";
-      alarmHost.style.cssText = "all:initial;position:fixed;top:0;left:0;right:0;z-index:2147483647;";
+      alarmHost.style.cssText = "all:initial;position:fixed;top:12px;left:16px;right:16px;z-index:2147483647;";
       const shadow = alarmHost.attachShadow({ mode: "closed" });
 
       const style = document.createElement("style");
       style.textContent = `
         .bar {
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          background: #000000;
+          font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
+          max-width: 760px;
+          margin: 0 auto;
+          background: #141518;
           color: #FFFFFF;
-          border-bottom: 3px solid #DA291C;
-          padding: 12px 20px;
+          border: 1px solid rgba(218, 41, 28, 0.55);
+          border-radius: 14px;
+          padding: 12px 16px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 16px;
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
           font-size: 13px;
           line-height: 1.4;
+          -webkit-font-smoothing: antialiased;
         }
         .left {
           display: flex;
@@ -50,9 +54,9 @@
           color: #FFFFFF;
           font-size: 10px;
           font-weight: 700;
-          letter-spacing: 0.05em;
+          letter-spacing: 0.04em;
           padding: 3px 8px;
-          border-radius: 2px;
+          border-radius: 6px;
           flex-shrink: 0;
           text-transform: uppercase;
         }
@@ -60,7 +64,7 @@
           min-width: 0;
         }
         .title {
-          font-weight: 700;
+          font-weight: 600;
           color: #FFFFFF;
           font-size: 13px;
         }
@@ -77,7 +81,7 @@
         }
         button {
           appearance: none;
-          border-radius: 2px;
+          border-radius: 8px;
           padding: 7px 14px;
           font-size: 12px;
           font-weight: 600;

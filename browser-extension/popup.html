@@ -13,17 +13,17 @@
       width: 360px;
       margin: 0;
       padding: 0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #F4F5F6;
-      color: #1B242B;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+      background: #F5F5F7;
+      color: #1D1D1F;
       font-size: 12.5px;
       line-height: 1.45;
     }
 
     .topbar {
-      background: #000000;
-      border-bottom: 3px solid #1E8E3E;
-      padding: 11px 14px;
+      background: #121316;
+      border-bottom: 2px solid #1E8E3E;
+      padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -42,7 +42,7 @@
     .brand-name {
       font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: #FFFFFF;
     }
 
@@ -50,16 +50,20 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
       font-size: 10px;
       font-weight: 600;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: #FFFFFF;
     }
 
     .dot {
       width: 6px;
       height: 6px;
-      background: #1E8E3E;
+      border-radius: 50%;
+      background: #28CD41;
       display: inline-block;
     }
 
@@ -74,38 +78,45 @@
     /* Tarjeta Principal de Estado */
     .status-card {
       background: #FFFFFF;
-      border: 1px solid #CCCFD1;
-      border-left: 4px solid #1E8E3E;
-      border-radius: 2px;
-      padding: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 14px;
+      padding: 15px 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
     }
 
     .status-card.danger {
-      background: #FDF2F2;
-      border-color: #F5B7B1;
-      border-left: 4px solid #DA291C;
+      background: #FFF5F5;
+      border-color: rgba(218, 41, 28, 0.28);
     }
 
     .status-row {
       display: flex;
       align-items: flex-start;
-      gap: 11px;
+      gap: 12px;
     }
 
     .status-icon {
-      flex-shrink: 0;
-      margin-top: 1px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(30, 142, 62, 0.11);
       color: #1E8E3E;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
     .status-card.danger .status-icon {
+      background: rgba(218, 41, 28, 0.12);
       color: #DA291C;
     }
 
     .status-title {
-      font-size: 14.5px;
-      font-weight: 700;
-      color: #1B242B;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: #1D1D1F;
       margin: 0 0 3px;
     }
 
@@ -122,21 +133,26 @@
 
     .btn-ack {
       display: none;
-      margin-top: 11px;
+      margin-top: 12px;
       width: 100%;
       appearance: none;
       background: #DA291C;
       color: #FFFFFF;
       border: none;
-      border-radius: 2px;
-      padding: 8px 12px;
+      border-radius: 10px;
+      padding: 9px 14px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
     }
 
     .btn-ack:hover {
       background: #C6251B;
+    }
+
+    .btn-ack:active {
+      transform: scale(0.985);
     }
 
     /* Sección Permanente de Historial */
@@ -148,15 +164,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 6px;
+      margin: 0 4px 7px;
     }
 
     .log-title {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #54606B;
+      color: #6E6E73;
     }
 
     .btn-link {
@@ -165,11 +181,10 @@
       background: transparent;
       border: none;
       padding: 0;
-      font-size: 10.5px;
-      font-weight: 600;
-      color: #54606B;
+      font-size: 11px;
+      font-weight: 500;
+      color: #6E6E73;
       cursor: pointer;
-      text-decoration: underline;
     }
 
     .btn-link:hover {
@@ -178,21 +193,21 @@
 
     .alerts-list {
       background: #FFFFFF;
-      border: 1px solid #CCCFD1;
-      border-radius: 2px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+      overflow: hidden;
       max-height: 210px;
       overflow-y: auto;
     }
 
     .alert-row {
-      padding: 10px 12px;
-      border-bottom: 1px solid #EBEEF0;
-      border-left: 3px solid #9CA3AF;
+      padding: 11px 14px;
+      border-bottom: 1px solid #EFEFF4;
     }
 
     .alert-row.unread {
-      border-left-color: #DA291C;
-      background: #FFF9F9;
+      background: #FFF8F8;
     }
 
     .alert-row:last-child {
@@ -218,44 +233,42 @@
       font-size: 9px;
       font-weight: 700;
       letter-spacing: 0.04em;
-      padding: 1px 5px;
-      border-radius: 2px;
+      padding: 2px 6px;
+      border-radius: 6px;
       flex-shrink: 0;
       text-transform: uppercase;
     }
 
     .tag-new {
-      background: #FDF2F2;
+      background: rgba(218, 41, 28, 0.12);
       color: #DA291C;
-      border: 1px solid #F5B7B1;
     }
 
     .tag-read {
-      background: #F4F5F6;
-      color: #54606B;
-      border: 1px solid #CCCFD1;
+      background: #F2F2F7;
+      color: #6E6E73;
     }
 
     .alert-title {
       font-size: 12px;
-      font-weight: 700;
-      color: #1B242B;
+      font-weight: 600;
+      color: #1D1D1F;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .alert-time {
-      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
+      font-family: 'SF Mono', 'Consolas', ui-monospace, monospace;
       font-size: 10px;
-      color: #54606B;
+      color: #86868B;
       flex-shrink: 0;
     }
 
     .alert-target {
-      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
+      font-family: 'SF Mono', 'Consolas', ui-monospace, monospace;
       font-size: 10.5px;
-      color: #323E48;
+      color: #3A3A3C;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -264,15 +277,15 @@
 
     .alert-msg {
       font-size: 11px;
-      color: #54606B;
-      line-height: 1.38;
+      color: #6E6E73;
+      line-height: 1.4;
     }
 
     .empty-log {
-      padding: 16px 12px;
+      padding: 18px 14px;
       text-align: center;
       font-size: 11.5px;
-      color: #54606B;
+      color: #86868B;
     }
   </style>
 </head>
