@@ -1,9 +1,8 @@
 function render(data) {
   const badge = document.getElementById("connBadge");
   const isOnline = data.connectionStatus === "online";
-  badge.textContent = isOnline ? "AWS En Línea" : "Modo Local";
+  badge.textContent = isOnline ? "SOC Conectado" : "Modo Local";
   badge.className = `badge ${isOnline ? "online" : "offline"}`;
-  document.getElementById("endpointText").textContent = data.activeEndpoint || "54.146.211.248";
 
   const stats = data.stats || { urls: 0, headers: 0, cookies: 0, downloads: 0 };
   document.getElementById("statUrls").textContent = stats.urls || 0;
@@ -27,7 +26,6 @@ function render(data) {
 chrome.storage.local.get(
   {
     connectionStatus: "offline",
-    activeEndpoint: "http://54.146.211.248/v1",
     stats: { urls: 0, headers: 0, cookies: 0, downloads: 0 },
     recentEvents: []
   },
@@ -39,7 +37,6 @@ chrome.storage.onChanged.addListener((changes, area) => {
   chrome.storage.local.get(
     {
       connectionStatus: "offline",
-      activeEndpoint: "http://54.146.211.248/v1",
       stats: { urls: 0, headers: 0, cookies: 0, downloads: 0 },
       recentEvents: []
     },

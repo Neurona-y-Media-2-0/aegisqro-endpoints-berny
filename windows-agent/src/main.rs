@@ -16,7 +16,7 @@ impl AgentConfig {
     fn from_env() -> Self {
         Self {
             api_url: env::var("AEGIS_API_URL")
-                .unwrap_or_else(|_| "http://54.146.211.248/v1".to_string()),
+                .unwrap_or_else(|_| "http://54.146.211.248:8080/v1".to_string()),
             api_key: env::var("AEGIS_API_KEY")
                 .unwrap_or_else(|_| "aegis-qro-team-token-2026".to_string()),
             employee_id: env::var("AEGIS_EMPLOYEE_ID").unwrap_or_else(|_| "emp_042".to_string()),
@@ -83,7 +83,6 @@ fn handle_suspicious_file(path: &Path, cfg: &AgentConfig, force_guest_mode: bool
     } else {
         vec![
             cfg.api_url.clone(),
-            "http://54.146.211.248:8080/v1".to_string(),
             "http://127.0.0.1:8080/v1".to_string(),
         ]
     };

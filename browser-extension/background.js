@@ -1,7 +1,5 @@
 const API_ENDPOINTS = [
-  "http://54.146.211.248/v1",
   "http://54.146.211.248:8080/v1",
-  "http://54.146.211.248:8000/v1",
   "http://127.0.0.1:8080/v1"
 ];
 const EMBEDDED_API_KEY = "aegis-qro-team-token-2026";
