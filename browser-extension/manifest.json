@@ -4,7 +4,8 @@
   "version": "1.1.0",
   "description": "Protección automática contra enlaces falsos, descargas peligrosas, robo de contraseñas y comandos maliciosos.",
   "icons": {
-    "128": "icon128.png"
+    "32": "icon-safe-32.png",
+    "128": "icon-safe-128.png"
   },
   "permissions": [
     "webNavigation",
@@ -30,12 +31,24 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_icon": "icon128.png",
+    "default_icon": {
+      "32": "icon-safe-32.png",
+      "128": "icon-safe-128.png"
+    },
     "default_title": "AegisQRO"
   },
   "web_accessible_resources": [
     {
-      "resources": ["blocked.html", "blocked.js", "icon128.png", "aegis_browser_wasm.wasm"],
+      "resources": [
+        "blocked.html",
+        "blocked.js",
+        "icon128.png",
+        "icon-safe-32.png",
+        "icon-safe-128.png",
+        "icon-alert-32.png",
+        "icon-alert-128.png",
+        "aegis_browser_wasm.wasm"
+      ],
       "matches": ["<all_urls>"]
     }
   ]

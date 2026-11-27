@@ -6,6 +6,9 @@ const EMBEDDED_API_KEY = "aegis-qro-team-token-2026";
 const EMPLOYEE_ID = "emp_042";
 const DEVICE_ID = "win_qro_01";
 
+const SAFE_ICON = { 32: "icon-safe-32.png", 128: "icon-safe-128.png" };
+const ALERT_ICON = { 32: "icon-alert-32.png", 128: "icon-alert-128.png" };
+
 const DANGEROUS_EXTENSIONS = [
   ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".wsf", ".js", ".jse",
   ".hta", ".scr", ".pif", ".reg", ".iso", ".img", ".vhd", ".lnk", ".jar", ".zip"
@@ -39,6 +42,7 @@ const HOMOGLYPH_MAP = {
 };
 
 let wasmInstance = null;
+const unsafeTabs = new Map();
 
 async function initWasm() {
   try {
@@ -186,6 +190,51 @@ function detectNavigationSpoofing(rawUrl) {
   return null;
 }
 
+async function getActiveTabUnsafeState() {
+  try {
+    const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!activeTab) return false;
+    const isBlockedPage = Boolean(activeTab.url && activeTab.url.includes("blocked.html"));
+    return isBlockedPage || unsafeTabs.has(activeTab.id);
+  } catch (_) {
+    return false;
+  }
+}
+
+async function syncExtensionIcon() {
+  try {
+    const { alertLog } = await chrome.storage.local.get({ alertLog: [] });
+    const unreadCount = alertLog.filter((a) => a.unread).length;
+    const isTabUnsafe = await getActiveTabUnsafeState();
+
+    if (unreadCount > 0 || isTabUnsafe) {
+      await chrome.action.setIcon({ path: ALERT_ICON });
+      await chrome.action.setBadgeBackgroundColor({ color: "#DA291C" });
+      await chrome.action.setBadgeText({ text: unreadCount > 0 ? String(unreadCount) : "!" });
+    } else {
+      await chrome.action.setIcon({ path: SAFE_ICON });
+      await chrome.action.setBadgeText({ text: "" });
+    }
+  } catch (_) {}
+}
+
+syncExtensionIcon();
+chrome.runtime.onInstalled?.addListener(() => { syncExtensionIcon(); });
+chrome.runtime.onStartup?.addListener(() => { syncExtensionIcon(); });
+chrome.tabs.onActivated?.addListener(() => { syncExtensionIcon(); });
+chrome.tabs.onUpdated?.addListener((tabId, changeInfo) => {
+  if (changeInfo.url) {
+    if (!changeInfo.url.includes("blocked.html")) {
+      unsafeTabs.delete(tabId);
+    }
+    syncExtensionIcon();
+  }
+});
+chrome.tabs.onRemoved?.addListener((tabId) => {
+  unsafeTabs.delete(tabId);
+  syncExtensionIcon();
+});
+
 async function sendTelemetry(event) {
   const { recentEvents } = await chrome.storage.local.get({ recentEvents: [] });
   const updated = [event, ...recentEvents].slice(0, 30);
@@ -214,29 +263,27 @@ async function sendTelemetry(event) {
 }
 
 async function triggerUserAlarm({ title, message, eventType, target, notifyTab }) {
-  const { userAlerts } = await chrome.storage.local.get({ userAlerts: [] });
+  const { alertLog } = await chrome.storage.local.get({ alertLog: [] });
   const newAlert = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     eventType,
     title,
     message,
     target: target || "",
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    unread: true
   };
 
   await chrome.storage.local.set({
-    userAlerts: [newAlert, ...userAlerts].slice(0, 15)
+    alertLog: [newAlert, ...alertLog].slice(0, 50)
   });
 
-  try {
-    await chrome.action.setBadgeBackgroundColor({ color: "#DA291C" });
-    await chrome.action.setBadgeText({ text: "!" });
-  } catch (_) {}
+  await syncExtensionIcon();
 
   try {
     chrome.notifications.create({
       type: "basic",
-      iconUrl: chrome.runtime.getURL("icon128.png"),
+      iconUrl: chrome.runtime.getURL("icon-alert-128.png"),
       title: `AegisQRO: ${title}`,
       message,
       priority: 2
@@ -412,10 +459,13 @@ chrome.downloads.onCreated.addListener(async (downloadItem) => {
   });
 });
 
-chrome.runtime.onMessage.addListener((msg, sender) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || !msg.type) return;
 
   if (msg.type === "AEGIS_CONTENT_THREAT") {
+    if (sender?.tab?.id) {
+      unsafeTabs.set(sender.tab.id, msg.url || sender.tab.url || "");
+    }
     const event = {
       employee_id: EMPLOYEE_ID,
       device_id: DEVICE_ID,
@@ -451,10 +501,29 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
         notifyTab: false
       });
     }
-  } else if (msg.type === "AEGIS_CLEAR_ALERTS") {
-    chrome.storage.local.set({ userAlerts: [] });
-    try {
-      chrome.action.setBadgeText({ text: "" });
-    } catch (_) {}
+  } else if (msg.type === "AEGIS_ACK_ALERTS") {
+    (async () => {
+      const { alertLog } = await chrome.storage.local.get({ alertLog: [] });
+      const marked = alertLog.map((a) => ({ ...a, unread: false }));
+      unsafeTabs.clear();
+      await chrome.storage.local.set({ alertLog: marked });
+      await syncExtensionIcon();
+      sendResponse({ ok: true });
+    })();
+    return true;
+  } else if (msg.type === "AEGIS_CLEAR_LOG") {
+    (async () => {
+      unsafeTabs.clear();
+      await chrome.storage.local.set({ alertLog: [] });
+      await syncExtensionIcon();
+      sendResponse({ ok: true });
+    })();
+    return true;
+  } else if (msg.type === "AEGIS_GET_TAB_STATE") {
+    (async () => {
+      const isTabUnsafe = await getActiveTabUnsafeState();
+      sendResponse({ isTabUnsafe });
+    })();
+    return true;
   }
 });
