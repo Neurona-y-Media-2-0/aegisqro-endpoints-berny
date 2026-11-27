@@ -2,63 +2,219 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>AegisQRO SOC — Acceso Bloqueado</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sitio Web Engañoso Bloqueado — AegisQRO</title>
   <style>
+    :root {
+      --bg: #F5F5F7;
+      --card: rgba(255, 255, 255, 0.9);
+      --border: rgba(0, 0, 0, 0.08);
+      --text-primary: #1D1D1F;
+      --text-secondary: #6E6E73;
+      --accent-red: #FF3B30;
+      --accent-blue: #007AFF;
+      --surface-subtle: rgba(118, 118, 128, 0.09);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: rgba(28, 28, 30, 0.92);
+        --border: rgba(255, 255, 255, 0.12);
+        --text-primary: #F5F5F7;
+        --text-secondary: #98989D;
+        --accent-red: #FF453A;
+        --accent-blue: #0A84FF;
+        --surface-subtle: rgba(118, 118, 128, 0.2);
+        --shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+    }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #7f1d1d;
-      color: #fef2f2;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at 50% 0%, rgba(255, 59, 48, 0.14), transparent 55%), var(--bg);
+      color: var(--text-primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
+      padding: 24px;
     }
-    .card {
-      background: #450a0a;
-      border: 2px solid #ef4444;
-      border-radius: 12px;
-      padding: 32px;
-      max-width: 620px;
-      width: 90%;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+
+    .sheet {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      backdrop-filter: blur(28px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 36px 32px 28px;
+      box-shadow: var(--shadow);
+      text-align: center;
     }
-    h1 { margin: 0 0 8px; font-size: 24px; color: #fca5a5; }
-    p { line-height: 1.5; color: #fecaca; }
-    .meta {
-      background: #2b0606;
-      border-radius: 8px;
-      padding: 16px;
-      margin-top: 16px;
-      font-family: monospace;
-      font-size: 13px;
-      word-break: break-all;
+
+    .icon-wrap {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 18px;
+      border-radius: 18px;
+      background: rgba(255, 59, 48, 0.14);
+      color: var(--accent-red);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .meta div { margin-bottom: 6px; }
-    .badge {
-      display: inline-block;
-      background: #dc2626;
-      color: #fff;
-      padding: 4px 10px;
-      border-radius: 4px;
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-red);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 26px;
       font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .lead {
+      margin: 0 auto 22px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      max-width: 460px;
+    }
+
+    /* Domain Comparison Box */
+    .comparison {
+      background: var(--surface-subtle);
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: left;
+      margin-bottom: 20px;
+    }
+
+    .comp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .comp-row:last-child {
+      border-bottom: none;
+    }
+
+    .comp-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .comp-value {
+      font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px;
-      margin-bottom: 12px;
+      font-weight: 600;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .comp-value.danger {
+      color: var(--accent-red);
+    }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .footnote {
+      margin-top: 16px;
+      font-size: 11px;
+      color: var(--text-secondary);
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">AEGISQRO ZERO-TRUST SOC</div>
-    <h1>Navegación Bloqueada: Dominio Homógrafo Detectado</h1>
-    <p>El motor de inspección ha bloqueado este sitio porque utiliza caracteres engañosos (phishing homógrafo) para suplantar un dominio corporativo o bancario protegido.</p>
-    <div class="meta">
-      <div><strong>URL Original:</strong> <span id="orig"></span></div>
-      <div><strong>Punycode:</strong> <span id="puny"></span></div>
-      <div><strong>Alfabeto Detectado:</strong> <span id="script"></span></div>
-      <div><strong>Similitud:</strong> <span id="score"></span></div>
+  <main class="sheet" role="alertdialog" aria-labelledby="title" aria-describedby="desc">
+    <div class="icon-wrap" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
     </div>
-  </div>
+    <div class="eyebrow">AegisQRO • Protección Zero-Trust</div>
+    <h1 id="title">Advertencia de Sitio Web Engañoso</h1>
+    <p id="desc" class="lead">
+      AegisQRO bloqueó el acceso porque este enlace utiliza letras de otro alfabeto (ataque homógrafo) para hacerse pasar por un portal legítimo y robar tus credenciales.
+    </p>
+
+    <div class="comparison">
+      <div class="comp-row">
+        <span class="comp-label">Dirección mostrada</span>
+        <span id="orig" class="comp-value danger">-</span>
+      </div>
+      <div class="comp-row">
+        <span class="comp-label">Dirección real (Punycode)</span>
+        <span id="puny" class="comp-value">-</span>
+      </div>
+      <div class="comp-row">
+        <span class="comp-label">Alfabeto detectado</span>
+        <span id="script" class="comp-value">-</span>
+      </div>
+      <div class="comp-row">
+        <span class="comp-label">Nivel de similitud</span>
+        <span id="score" class="comp-value">-</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="backBtn" class="btn-primary" type="button">Volver a un sitio seguro</button>
+    </div>
+
+    <div class="footnote">
+      Incidente reportado automáticamente al centro de seguridad corporativo.
+    </div>
+  </main>
   <script src="blocked.js"></script>
 </body>
 </html>

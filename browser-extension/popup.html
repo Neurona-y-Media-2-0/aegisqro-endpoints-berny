@@ -2,44 +2,417 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>AegisQRO Zero-Trust SOC</title>
+  <title>AegisQRO</title>
   <style>
-    body { width: 340px; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 14px; background: #0b1120; color: #f8fafc; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    h2 { margin: 0; font-size: 15px; color: #38bdf8; }
-    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
-    .online { background: #064e3b; color: #4ade80; border: 1px solid #10b981; }
-    .offline { background: #450a0a; color: #fca5a5; border: 1px solid #ef4444; }
-    .identity { font-size: 11px; color: #94a3b8; background: #1e293b; padding: 8px 10px; border-radius: 6px; margin-bottom: 10px; }
-    .identity strong { color: #e2e8f0; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
-    .stat { background: #1e293b; padding: 8px; border-radius: 6px; border: 1px solid #334155; }
-    .stat-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
-    .stat-val { font-size: 18px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
-    .feed-title { font-size: 11px; color: #94a3b8; text-transform: uppercase; margin-bottom: 6px; }
-    .events { max-height: 170px; overflow-y: auto; font-size: 11px; }
-    .evt { background: #1e293b; padding: 7px; border-radius: 5px; margin-bottom: 6px; border-left: 3px solid #ef4444; word-break: break-all; }
-    .evt-type { font-weight: 700; color: #fca5a5; }
-    .evt-meta { color: #94a3b8; font-size: 10px; margin-top: 2px; }
+    :root {
+      --bg: #F5F5F7;
+      --card: rgba(255, 255, 255, 0.86);
+      --card-solid: #FFFFFF;
+      --border: rgba(0, 0, 0, 0.07);
+      --text-primary: #1D1D1F;
+      --text-secondary: #86868B;
+      --accent-blue: #007AFF;
+      --accent-green: #34C759;
+      --accent-amber: #FF9500;
+      --accent-red: #FF3B30;
+      --pill-bg: rgba(118, 118, 128, 0.12);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: rgba(28, 28, 30, 0.88);
+        --card-solid: #1C1C1E;
+        --border: rgba(255, 255, 255, 0.09);
+        --text-primary: #F5F5F7;
+        --text-secondary: #98989D;
+        --accent-blue: #0A84FF;
+        --accent-green: #30D158;
+        --accent-amber: #FF9F0A;
+        --accent-red: #FF453A;
+        --pill-bg: rgba(118, 118, 128, 0.24);
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      width: 360px;
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, var(--accent-blue), #0051D5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0, 122, 255, 0.28);
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .cloud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.18);
+    }
+
+    .dot.standby {
+      background: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
+    }
+
+    /* Hero Current Site Card */
+    .hero-card {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .shield-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(52, 199, 89, 0.14);
+      color: var(--accent-green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .shield-ring.danger {
+      background: rgba(255, 59, 48, 0.14);
+      color: var(--accent-red);
+    }
+
+    .hero-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hero-domain {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-verdict {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .hero-tags {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 10px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--pill-bg);
+      color: var(--text-secondary);
+    }
+
+    .tag.safe {
+      background: rgba(52, 199, 89, 0.14);
+      color: var(--accent-green);
+    }
+
+    .tag.warn {
+      background: rgba(255, 59, 48, 0.14);
+      color: var(--accent-red);
+    }
+
+    /* Section Header */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 12px 4px 6px;
+    }
+
+    /* Metrics Bento Grid */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .metric-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .metric-val {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Grouped List (Apple Settings Style) */
+    .grouped-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .event-list {
+      max-height: 156px;
+      overflow-y: auto;
+    }
+
+    .event-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .event-row:last-child {
+      border-bottom: none;
+    }
+
+    .event-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+      background: rgba(255, 59, 48, 0.14);
+      color: var(--accent-red);
+    }
+
+    .event-icon.warn {
+      background: rgba(255, 149, 0, 0.15);
+      color: var(--accent-amber);
+    }
+
+    .event-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .event-title {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .event-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .event-time {
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      padding: 20px 14px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .empty-state strong {
+      display: block;
+      color: var(--text-primary);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    /* Footer Device Pill */
+    .footer {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 0 4px;
+    }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h2>AegisQRO Zero-Trust</h2>
-    <span id="connBadge" class="badge offline">Conectando...</span>
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">AegisQRO</div>
+        <div class="brand-sub">Protección de Endpoint</div>
+      </div>
+    </div>
+    <div class="cloud-pill" role="status">
+      <span id="connDot" class="dot"></span>
+      <span id="connText">Protegido</span>
+    </div>
   </div>
-  <div class="identity">
-    <div><strong>Empleado:</strong> emp_042 &nbsp;|&nbsp; <strong>Equipo:</strong> win_qro_01</div>
-    <div>Protección Zero-Trust Activa | SOC Cloud Conectado</div>
+
+  <!-- Active Tab Inspection Card -->
+  <div class="hero-card">
+    <div id="heroIcon" class="shield-ring" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="m9 12 2 2 4-4"/>
+      </svg>
+    </div>
+    <div class="hero-info">
+      <div id="activeDomain" class="hero-domain">Analizando pestaña...</div>
+      <div id="activeVerdict" class="hero-verdict">Identidad de dominio verificada</div>
+      <div class="hero-tags">
+        <span id="tagScript" class="tag safe">Alfabeto Latino</span>
+        <span id="tagEngine" class="tag">Motor Wasm</span>
+      </div>
+    </div>
   </div>
-  <div class="grid">
-    <div class="stat"><div class="stat-label">URLs</div><div class="stat-val" id="statUrls">0</div></div>
-    <div class="stat"><div class="stat-label">Headers</div><div class="stat-val" id="statHeaders">0</div></div>
-    <div class="stat"><div class="stat-label">Cookies</div><div class="stat-val" id="statCookies">0</div></div>
-    <div class="stat"><div class="stat-label">Descargas</div><div class="stat-val" id="statDownloads">0</div></div>
+
+  <div class="section-label">Informe de Privacidad y Red</div>
+  <div class="bento">
+    <div class="metric-card">
+      <div class="metric-top">
+        <span>Sitios Verificados</span>
+        <span aria-hidden="true">🌐</span>
+      </div>
+      <div id="statUrls" class="metric-val">0</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-top">
+        <span>Headers HTTP</span>
+        <span aria-hidden="true">🔒</span>
+      </div>
+      <div id="statHeaders" class="metric-val">0</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-top">
+        <span>Cookies Revisadas</span>
+        <span aria-hidden="true">🍪</span>
+      </div>
+      <div id="statCookies" class="metric-val">0</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-top">
+        <span>Descargas Frenadas</span>
+        <span aria-hidden="true">🛡️</span>
+      </div>
+      <div id="statDownloads" class="metric-val">0</div>
+    </div>
   </div>
-  <div class="feed-title">Feed de Eventos en Tiempo Real</div>
-  <div class="events" id="events"></div>
+
+  <div class="section-label">Actividad Reciente</div>
+  <div class="grouped-card">
+    <div id="events" class="event-list" role="log" aria-live="polite"></div>
+  </div>
+
+  <div class="footer">
+    <span>Contabilidad • emp_042</span>
+    <span>Equipo win_qro_01</span>
+  </div>
+
   <script src="popup.js"></script>
 </body>
 </html>
