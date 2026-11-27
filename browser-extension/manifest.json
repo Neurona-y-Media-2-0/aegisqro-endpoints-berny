@@ -1,10 +1,13 @@
 {
   "manifest_version": 3,
   "name": "AegisQRO",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Protección automática contra enlaces falsos, descargas peligrosas, robo de contraseñas y comandos maliciosos.",
   "icons": {
+    "16": "icon-safe-16.png",
+    "24": "icon-safe-24.png",
     "32": "icon-safe-32.png",
+    "48": "icon-safe-48.png",
     "128": "icon-safe-128.png"
   },
   "permissions": [
@@ -32,7 +35,10 @@
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
+      "16": "icon-safe-16.png",
+      "24": "icon-safe-24.png",
       "32": "icon-safe-32.png",
+      "48": "icon-safe-48.png",
       "128": "icon-safe-128.png"
     },
     "default_title": "AegisQRO"
@@ -43,9 +49,15 @@
         "blocked.html",
         "blocked.js",
         "icon128.png",
+        "icon-safe-16.png",
+        "icon-safe-24.png",
         "icon-safe-32.png",
+        "icon-safe-48.png",
         "icon-safe-128.png",
+        "icon-alert-16.png",
+        "icon-alert-24.png",
         "icon-alert-32.png",
+        "icon-alert-48.png",
         "icon-alert-128.png",
         "aegis_browser_wasm.wasm"
       ],

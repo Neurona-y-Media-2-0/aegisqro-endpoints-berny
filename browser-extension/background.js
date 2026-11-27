@@ -6,8 +6,95 @@ const EMBEDDED_API_KEY = "aegis-qro-team-token-2026";
 const EMPLOYEE_ID = "emp_042";
 const DEVICE_ID = "win_qro_01";
 
-const SAFE_ICON = { 32: "icon-safe-32.png", 128: "icon-safe-128.png" };
-const ALERT_ICON = { 32: "icon-alert-32.png", 128: "icon-alert-128.png" };
+const SAFE_ICON = {
+  16: "/icon-safe-16.png",
+  24: "/icon-safe-24.png",
+  32: "/icon-safe-32.png",
+  48: "/icon-safe-48.png",
+  128: "/icon-safe-128.png"
+};
+const ALERT_ICON = {
+  16: "/icon-alert-16.png",
+  24: "/icon-alert-24.png",
+  32: "/icon-alert-32.png",
+  48: "/icon-alert-48.png",
+  128: "/icon-alert-128.png"
+};
+
+let cachedSafeImageData = null;
+let cachedAlertImageData = null;
+
+function buildShieldImageData(size, isAlert) {
+  const canvas = new OffscreenCanvas(size, size);
+  const ctx = canvas.getContext("2d");
+  const s = size / 128;
+
+  ctx.clearRect(0, 0, size, size);
+  ctx.beginPath();
+  ctx.moveTo(64 * s, 8 * s);
+  ctx.lineTo(116 * s, 24 * s);
+  ctx.lineTo(116 * s, 64 * s);
+  ctx.lineTo(100 * s, 96 * s);
+  ctx.lineTo(64 * s, 120 * s);
+  ctx.lineTo(28 * s, 96 * s);
+  ctx.lineTo(12 * s, 64 * s);
+  ctx.lineTo(12 * s, 24 * s);
+  ctx.closePath();
+
+  ctx.fillStyle = isAlert ? "#DA291C" : "#1E8E3E";
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, 5 * s);
+  ctx.strokeStyle = isAlert ? "#9E1C13" : "#146C2E";
+  ctx.stroke();
+
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.lineWidth = Math.max(2, 13 * s);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (isAlert) {
+    ctx.beginPath();
+    ctx.moveTo(64 * s, 34 * s);
+    ctx.lineTo(64 * s, 72 * s);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(64 * s, 93 * s, Math.max(1.5, 8 * s), 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(39 * s, 64 * s);
+    ctx.lineTo(56 * s, 82 * s);
+    ctx.lineTo(90 * s, 44 * s);
+    ctx.stroke();
+  }
+
+  return ctx.getImageData(0, 0, size, size);
+}
+
+function getSafeImageData() {
+  if (!cachedSafeImageData) {
+    cachedSafeImageData = {
+      16: buildShieldImageData(16, false),
+      24: buildShieldImageData(24, false),
+      32: buildShieldImageData(32, false),
+      48: buildShieldImageData(48, false)
+    };
+  }
+  return cachedSafeImageData;
+}
+
+function getAlertImageData() {
+  if (!cachedAlertImageData) {
+    cachedAlertImageData = {
+      16: buildShieldImageData(16, true),
+      24: buildShieldImageData(24, true),
+      32: buildShieldImageData(32, true),
+      48: buildShieldImageData(48, true)
+    };
+  }
+  return cachedAlertImageData;
+}
 
 const DANGEROUS_EXTENSIONS = [
   ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".wsf", ".js", ".jse",
@@ -206,13 +293,22 @@ async function syncExtensionIcon() {
     const { alertLog } = await chrome.storage.local.get({ alertLog: [] });
     const unreadCount = alertLog.filter((a) => a.unread).length;
     const isTabUnsafe = await getActiveTabUnsafeState();
+    const isDanger = unreadCount > 0 || isTabUnsafe;
 
-    if (unreadCount > 0 || isTabUnsafe) {
-      await chrome.action.setIcon({ path: ALERT_ICON });
+    try {
+      await chrome.action.setIcon({
+        imageData: isDanger ? getAlertImageData() : getSafeImageData()
+      });
+    } catch (_) {
+      await chrome.action.setIcon({
+        path: isDanger ? ALERT_ICON : SAFE_ICON
+      });
+    }
+
+    if (isDanger) {
       await chrome.action.setBadgeBackgroundColor({ color: "#DA291C" });
       await chrome.action.setBadgeText({ text: unreadCount > 0 ? String(unreadCount) : "!" });
     } else {
-      await chrome.action.setIcon({ path: SAFE_ICON });
       await chrome.action.setBadgeText({ text: "" });
     }
   } catch (_) {}
@@ -521,6 +617,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   } else if (msg.type === "AEGIS_GET_TAB_STATE") {
     (async () => {
+      await syncExtensionIcon();
       const isTabUnsafe = await getActiveTabUnsafeState();
       sendResponse({ isTabUnsafe });
     })();
