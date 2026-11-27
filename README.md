@@ -1,9 +1,9 @@
-# 🛡️ AegisQRO — Plataforma Zero-Trust de Protección de Endpoints y UEBA
+# 🛡️ AegisQRO — Endpoint Protection (Berny: Browser Wasm Extension + Windows Sandbox Agent)
 
 **Evento:** Hackathon Ciberseguridad — BLOQUE Querétaro  
 **Organización:** [Neurona-y-Media-2-0](https://github.com/Neurona-y-Media-2-0)
 
-Repositorio del módulo de **Endpoints (Berny)** para **AegisQRO**:
+Repositorio exclusivo de **Berny** para la capa de **Endpoint Protection** de **AegisQRO** (`browser-wasm`, `browser-extension`, `windows-agent`, `shared`):
 1. **`browser-wasm/`**: Motor en Rust compilado a WebAssembly (`wasm32-unknown-unknown`) para normalización Punycode (`idna`), detección de alfabetos mezclados (Cirílico/Griego con Latino) y distancia de Levenshtein contra dominios protegidos (`apple-support.com`, `sat.gob.mx`, `bbva.mx`, `banorte.com`, `aegisqro.internal`).
 2. **`browser-extension/`**: Extensión Chrome Manifest V3 que ejecuta `aegis_browser_wasm.wasm`, bloquea ataques homógrafos con pantalla de alerta SOC, intercepta descargas peligrosas (`.exe`, `.bat`, `.ps1`, `.msi`, `.zip`) y reporta telemetría (`POST /v1/telemetry/browser`).
 3. **`windows-agent/`**: Agente en Rust que vigila la carpeta `Downloads` en tiempo real (`notify`), calcula SHA-256 (`sha2`), genera configuraciones dinámicas aisladas `run_sandbox.wsb` (`<ReadOnly>true</ReadOnly>`, `<Networking>Disable</Networking>`), monitorea procesos hijos (`sysinfo`) y reporta telemetría (`POST /v1/sandbox/windows`).
