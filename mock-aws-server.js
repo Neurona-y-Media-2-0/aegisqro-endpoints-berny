@@ -53,6 +53,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Laboratorio Interactivo de 5 Pruebas en Vivo para la Extensión AegisQRO
+  // Política de TI (misma forma que debe publicar el backend: docs/ADMIN_POLICY_CONTRACT.md)
+  if (req.method === 'GET' && (req.url === '/v1/policy' || req.url === '/policy')) {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({
+      version: 1,
+      trusted_download_hosts: ['aegisqro.internal'],
+      protected_domains: ['apple-support.com', 'sat.gob.mx', 'bbva.mx', 'banorte.com', 'aegisqro.internal'],
+      dangerous_extensions: ['.exe', '.msi', '.bat', '.cmd', '.ps1', '.vbs', '.wsf', '.js', '.jse', '.hta', '.scr', '.pif', '.reg', '.iso', '.img', '.vhd', '.lnk', '.jar', '.zip']
+    }));
+  }
+
   if (req.method === 'GET' && req.url === '/demo-phishing') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(`<!DOCTYPE html>

@@ -96,13 +96,13 @@ function getAlertImageData() {
   return cachedAlertImageData;
 }
 
-const DANGEROUS_EXTENSIONS = [
+let DANGEROUS_EXTENSIONS = [
   ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".wsf", ".js", ".jse",
   ".hta", ".scr", ".pif", ".reg", ".iso", ".img", ".vhd", ".lnk", ".jar", ".zip"
 ];
 const DOUBLE_EXT_RE = /\.(pdf|xml|doc|docx|xls|xlsx|jpg|png|txt)\.(exe|scr|bat|cmd|ps1|vbs|js|hta|lnk|msi|iso|zip)$/i;
 
-const PROTECTED_DOMAINS = [
+let PROTECTED_DOMAINS = [
   "apple-support.com",
   "sat.gob.mx",
   "bbva.mx",
@@ -139,6 +139,7 @@ async function initWasm() {
     const bytes = await resp.arrayBuffer();
     const { instance } = await WebAssembly.instantiate(bytes, {});
     wasmInstance = instance;
+    pushDomainsToWasm();
   } catch (_) {
     wasmInstance = null;
   }
@@ -575,7 +576,7 @@ chrome.cookies.onChanged.addListener(async (changeInfo) => {
 // No es un bypass: el usuario no puede editar ni saltarse esta lista, la define TI en el código de la
 // extensión. Debe ser HTTPS y el host exacto (o subdominio) tras la redirección; los demás siguen bloqueados.
 // shortcut: lista fija en código; cuando el servidor SOC exponga una política, cargarla desde ahí.
-const TRUSTED_DOWNLOAD_HOSTS = ["aegisqro.internal"];
+let TRUSTED_DOWNLOAD_HOSTS = ["aegisqro.internal"];
 
 function isTrustedHost(rawUrl) {
   try {
@@ -720,3 +721,82 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 });
+
+// ---- Política administrada por TI -------------------------------------------------------------
+// El servidor publica GET {API}/policy (ver docs/ADMIN_POLICY_CONTRACT.md). Aquí se valida con
+// reglas estrictas: una política mal formada se ignora y se conserva la anterior o los valores por
+// defecto, nunca se aplica a medias algo inválido.
+const HOST_RE = /^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z0-9-]+$/;
+const EXT_RE = /^\.[a-z0-9]{1,10}$/;
+const POLICY_MIN_INTERVAL_MS = 60 * 1000;
+
+function cleanList(list, test, allowEmpty) {
+  if (!Array.isArray(list) || list.length > 500) return null;
+  const out = list
+    .filter((x) => typeof x === "string")
+    .map((x) => x.trim().toLowerCase())
+    .filter((x) => test.test(x));
+  // Vacía solo es válida si TI la envió vacía a propósito; si había datos y todos eran inválidos, se rechaza.
+  if (out.length === 0 && !(allowEmpty && list.length === 0)) return null;
+  return out;
+}
+
+function pushDomainsToWasm() {
+  if (!wasmInstance) return;
+  try {
+    const { memory, alloc, dealloc, set_protected_domains_wasm } = wasmInstance.exports;
+    if (!set_protected_domains_wasm) return;
+    const bytes = new TextEncoder().encode(PROTECTED_DOMAINS.join(","));
+    const ptr = alloc(bytes.length);
+    new Uint8Array(memory.buffer, ptr, bytes.length).set(bytes);
+    set_protected_domains_wasm(ptr, bytes.length);
+    dealloc(ptr, bytes.length);
+  } catch (_) {}
+}
+
+function applyPolicy(policy) {
+  if (!policy || typeof policy !== "object") return false;
+  const trusted = cleanList(policy.trusted_download_hosts, HOST_RE, true);
+  const protectedList = cleanList(policy.protected_domains, HOST_RE, false);
+  const extensions = cleanList(policy.dangerous_extensions, EXT_RE, false);
+  if (!trusted && !protectedList && !extensions) return false;
+  if (trusted) TRUSTED_DOWNLOAD_HOSTS = trusted;
+  if (protectedList) PROTECTED_DOMAINS = protectedList;
+  if (extensions) DANGEROUS_EXTENSIONS = extensions;
+  pushDomainsToWasm();
+  return true;
+}
+
+async function refreshPolicy(force) {
+  const { policyFetchedAt } = await chrome.storage.local.get({ policyFetchedAt: 0 });
+  if (!force && Date.now() - policyFetchedAt < POLICY_MIN_INTERVAL_MS) return;
+  for (const base of API_ENDPOINTS) {
+    try {
+      const resp = await fetch(`${base}/policy`, {
+        headers: { "X-API-Key": EMBEDDED_API_KEY },
+        signal: AbortSignal.timeout(4000)
+      });
+      if (!resp.ok) continue;
+      const policy = await resp.json();
+      if (applyPolicy(policy)) {
+        await chrome.storage.local.set({ policy, policyFetchedAt: Date.now() });
+        return;
+      }
+    } catch (_) {
+      // probar el siguiente endpoint; si ninguno responde se queda la política en caché
+    }
+  }
+}
+
+async function loadCachedPolicy() {
+  const { policy } = await chrome.storage.local.get({ policy: null });
+  if (policy) applyPolicy(policy);
+  await refreshPolicy(false);
+}
+
+loadCachedPolicy();
+chrome.alarms.create("aegis-policy", { periodInMinutes: 15 });
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === "aegis-policy") refreshPolicy(true);
+});
+chrome.runtime.onInstalled?.addListener(() => { refreshPolicy(true); });

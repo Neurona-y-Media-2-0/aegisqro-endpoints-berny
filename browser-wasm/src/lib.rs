@@ -1,5 +1,6 @@
 use aegis_shared::{BrowserEventDetails, BrowserTelemetryEvent, UrlAnalysisResult};
 use std::slice;
+use std::sync::Mutex;
 
 const PROTECTED_DOMAINS: &[&str] = &[
     "apple-support.com",
@@ -8,6 +9,18 @@ const PROTECTED_DOMAINS: &[&str] = &[
     "banorte.com",
     "aegisqro.internal",
 ];
+
+// Lista que TI publica desde el servidor; vacía = se usan los valores por defecto de arriba.
+static CUSTOM_DOMAINS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn protected_domains() -> Vec<String> {
+    let custom = CUSTOM_DOMAINS.lock().unwrap();
+    if custom.is_empty() {
+        PROTECTED_DOMAINS.iter().map(|s| s.to_string()).collect()
+    } else {
+        custom.clone()
+    }
+}
 
 fn extract_host_and_parts(url: &str) -> (&str, &str, &str) {
     let (scheme, rest) = if let Some(idx) = url.find("://") {
@@ -114,6 +127,10 @@ fn similarity(a: &str, b: &str) -> f64 {
 }
 
 pub fn analyze_url(url: &str) -> UrlAnalysisResult {
+    analyze_url_with(url, &protected_domains())
+}
+
+pub fn analyze_url_with(url: &str, domains: &[String]) -> UrlAnalysisResult {
     let (scheme, host, suffix) = extract_host_and_parts(url);
     let punycode_host = idna::domain_to_ascii(host).unwrap_or_else(|_| host.to_string());
     let punycode_url = format!("{scheme}{punycode_host}{suffix}");
@@ -124,11 +141,11 @@ pub fn analyze_url(url: &str) -> UrlAnalysisResult {
     let mut best_target: Option<String> = None;
     let mut best_score = 0.0_f64;
 
-    for &target in PROTECTED_DOMAINS {
+    for target in domains {
         let score = similarity(&skeleton, target);
         if score > best_score {
             best_score = score;
-            best_target = Some(target.to_string());
+            best_target = Some(target.clone());
         }
     }
 
@@ -208,6 +225,25 @@ pub extern "C" fn dealloc(ptr: *mut u8, len: usize) {
     if !ptr.is_null() && len > 0 {
         unsafe {
             let _ = Vec::from_raw_parts(ptr, len, len);
+        }
+    }
+}
+
+/// Recibe una lista UTF-8 separada por comas con los dominios protegidos publicados por TI.
+#[no_mangle]
+pub extern "C" fn set_protected_domains_wasm(ptr: *const u8, len: usize) {
+    if ptr.is_null() || len == 0 {
+        return;
+    }
+    let bytes = unsafe { slice::from_raw_parts(ptr, len) };
+    if let Ok(csv) = std::str::from_utf8(bytes) {
+        let list: Vec<String> = csv
+            .split(',')
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .collect();
+        if !list.is_empty() {
+            *CUSTOM_DOMAINS.lock().unwrap() = list;
         }
     }
 }
@@ -298,5 +334,13 @@ mod tests {
         );
         assert_eq!(evt.event_type, "CLEAN");
         assert_eq!(evt.details.action_taken, "ALLOWED");
+    }
+
+    #[test]
+    fn custom_protected_domain_from_policy_is_detected() {
+        let domains = vec!["empresa.mx".to_string()];
+        let res = analyze_url_with("https://\u{0435}mpresa.mx/login", &domains);
+        assert_eq!(res.event_type, "HOMOGRAPH_BLOCKED");
+        assert_eq!(res.matched_target.as_deref(), Some("empresa.mx"));
     }
 }

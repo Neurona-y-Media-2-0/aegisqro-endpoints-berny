@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AegisQRO",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Protección automática contra enlaces falsos, descargas peligrosas, robo de contraseñas y comandos maliciosos.",
   "icons": {
     "16": "icon-safe-16.png",
@@ -13,6 +13,7 @@
   "permissions": [
     "webNavigation",
     "webRequest",
+    "alarms",
     "cookies",
     "downloads",
     "notifications",
