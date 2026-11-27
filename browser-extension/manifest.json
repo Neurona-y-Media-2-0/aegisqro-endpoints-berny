@@ -1,13 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "AegisQRO Zero-Trust Guard",
-  "version": "1.0.0",
-  "description": "Detección de dominios homógrafos (Wasm) y bloqueo de descargas peligrosas para AegisQRO.",
+  "name": "AegisQRO",
+  "version": "1.1.0",
+  "description": "Protección automática contra enlaces falsos, descargas peligrosas, robo de contraseñas y comandos maliciosos.",
+  "icons": {
+    "128": "icon128.png"
+  },
   "permissions": [
     "webNavigation",
     "webRequest",
     "cookies",
     "downloads",
+    "notifications",
     "storage",
     "tabs"
   ],
@@ -26,11 +30,12 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "AegisQRO Guard"
+    "default_icon": "icon128.png",
+    "default_title": "AegisQRO"
   },
   "web_accessible_resources": [
     {
-      "resources": ["blocked.html", "blocked.js", "aegis_browser_wasm.wasm"],
+      "resources": ["blocked.html", "blocked.js", "icon128.png", "aegis_browser_wasm.wasm"],
       "matches": ["<all_urls>"]
     }
   ]

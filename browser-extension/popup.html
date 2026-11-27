@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>AegisQRO ZTNA Endpoint</title>
+  <title>AegisQRO</title>
   <style>
     * {
       box-sizing: border-box;
@@ -10,17 +10,16 @@
     }
 
     body {
-      width: 380px;
+      width: 340px;
       margin: 0;
       padding: 0;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: #F4F5F6;
       color: #1B242B;
-      font-size: 12px;
-      line-height: 1.4;
+      font-size: 12.5px;
+      line-height: 1.45;
     }
 
-    /* Header Institucional Estilo Fortinet */
     .topbar {
       background: #000000;
       border-bottom: 3px solid #DA291C;
@@ -43,20 +42,7 @@
       color: #FFFFFF;
     }
 
-    .brand-sep {
-      width: 1px;
-      height: 12px;
-      background: #323E48;
-    }
-
-    .brand-sub {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      color: #A0AAB2;
-    }
-
-    .fabric-status {
+    .status-pill {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -73,274 +59,136 @@
       display: inline-block;
     }
 
-    .dot.standby {
-      background: #D97706;
+    .dot.alert {
+      background: #DA291C;
     }
 
-    /* Panel de Inspección de Sitio Actual */
-    .site-panel {
+    .content {
+      padding: 14px;
+    }
+
+    /* Tarjeta Principal de Estado */
+    .status-card {
       background: #FFFFFF;
-      border-bottom: 1px solid #CCCFD1;
-      padding: 12px 14px;
-    }
-
-    .site-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 4px;
-    }
-
-    .kicker {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      color: #54606B;
-      text-transform: uppercase;
-    }
-
-    .posture-badge {
-      border-radius: 2px;
-      padding: 2px 6px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-
-    .posture-ok {
-      background: #E8F5E9;
-      color: #1E8E3E;
-      border: 1px solid #B7DFB9;
-    }
-
-    .posture-sys {
-      background: #F4F5F6;
-      color: #54606B;
       border: 1px solid #CCCFD1;
+      border-left: 4px solid #1E8E3E;
+      border-radius: 2px;
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
     }
 
-    .posture-crit {
+    .status-card.danger {
       background: #FDF2F2;
-      color: #DA291C;
-      border: 1px solid #F5B7B1;
+      border-color: #F5B7B1;
+      border-left: 4px solid #DA291C;
     }
 
-    .site-domain {
-      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
-      font-size: 14px;
-      font-weight: 700;
-      color: #1B242B;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .site-verdict {
-      font-size: 11px;
-      color: #54606B;
-      margin-top: 2px;
-    }
-
-    .site-meta {
-      margin-top: 8px;
-      padding-top: 7px;
-      border-top: 1px solid #EBEEF0;
-      font-size: 10.5px;
-      color: #54606B;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .site-meta strong {
-      color: #1B242B;
-      font-weight: 600;
-    }
-
-    /* Barra Horizontal de Telemetría (4 Columnas con divisores verticales) */
-    .telemetry-bar {
-      background: #F4F5F6;
-      border-bottom: 1px solid #CCCFD1;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-    }
-
-    .tel-cell {
-      padding: 10px 10px;
-    }
-
-    .tel-cell + .tel-cell {
-      border-left: 1px solid #CCCFD1;
-    }
-
-    .tel-label {
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      color: #54606B;
-      text-transform: uppercase;
-    }
-
-    .tel-val {
-      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
-      font-size: 18px;
-      font-weight: 700;
-      color: #1B242B;
-      margin-top: 2px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Tabla Compacta de Políticas Activas */
-    .policies-panel {
-      background: #FFFFFF;
-      border-bottom: 1px solid #CCCFD1;
-    }
-
-    .section-hdr {
-      padding: 8px 14px 5px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      color: #54606B;
-      text-transform: uppercase;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .policy-row {
-      padding: 6px 14px;
-      border-top: 1px solid #EBEEF0;
-      font-size: 11px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: #1B242B;
-    }
-
-    .mod-on {
-      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
-      font-size: 10px;
-      font-weight: 700;
+    .status-icon {
+      flex-shrink: 0;
+      margin-top: 1px;
       color: #1E8E3E;
-      letter-spacing: 0.04em;
     }
 
-    /* Registro de Seguridad */
-    .events-hdr {
-      background: #F4F5F6;
-      padding: 8px 14px 6px;
+    .status-card.danger .status-icon {
+      color: #DA291C;
+    }
+
+    .status-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1B242B;
+      margin: 0 0 4px;
+    }
+
+    .status-card.danger .status-title {
+      color: #DA291C;
+    }
+
+    .status-desc {
+      margin: 0;
+      font-size: 12px;
+      color: #54606B;
+      line-height: 1.45;
+    }
+
+    /* Sección de Alertas (solo visible cuando hay amenazas recientes) */
+    .alerts-section {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .alerts-hdr {
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.05em;
-      color: #54606B;
       text-transform: uppercase;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      color: #54606B;
+      margin-bottom: 6px;
     }
 
-    .event-table {
+    .alerts-list {
       background: #FFFFFF;
-      border-top: 1px solid #CCCFD1;
-      border-bottom: 1px solid #CCCFD1;
-      max-height: 148px;
+      border: 1px solid #CCCFD1;
+      border-radius: 2px;
+      max-height: 185px;
       overflow-y: auto;
     }
 
-    .event-row {
-      border-left: 3px solid #DA291C;
+    .alert-row {
+      padding: 10px 12px;
       border-bottom: 1px solid #EBEEF0;
-      padding: 8px 12px;
+      border-left: 3px solid #DA291C;
     }
 
-    .event-row.warn {
-      border-left-color: #D97706;
-    }
-
-    .event-row:last-child {
+    .alert-row:last-child {
       border-bottom: none;
     }
 
-    .event-top {
+    .alert-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      margin-bottom: 2px;
     }
 
-    .event-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
-
-    .sev-tag {
-      border-radius: 2px;
-      padding: 1px 5px;
-      font-size: 9px;
+    .alert-title {
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.04em;
-      flex-shrink: 0;
-    }
-
-    .sev-crit {
-      background: #FDF2F2;
-      color: #DA291C;
-      border: 1px solid #F5B7B1;
-    }
-
-    .sev-warn {
-      background: #FEF3C7;
-      color: #D97706;
-      border: 1px solid #FCD34D;
-    }
-
-    .event-title {
-      font-size: 11px;
-      font-weight: 600;
       color: #1B242B;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
-    .event-time {
+    .alert-time {
       font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
       font-size: 10px;
       color: #54606B;
       flex-shrink: 0;
     }
 
-    .event-url {
-      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
-      font-size: 10.5px;
+    .alert-msg {
+      font-size: 11.5px;
       color: #54606B;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 3px;
+      line-height: 1.4;
     }
 
-    .empty-row {
-      padding: 16px 14px;
-      font-size: 11px;
-      color: #54606B;
-      text-align: center;
+    .btn-clear {
+      margin-top: 10px;
+      width: 100%;
+      appearance: none;
+      background: #DA291C;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 2px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
-    /* Footer Técnico */
-    .footer {
-      padding: 8px 14px;
-      background: #F4F5F6;
-      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
-      font-size: 10px;
-      color: #54606B;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .btn-clear:hover {
+      background: #C6251B;
     }
   </style>
 </head>
@@ -358,76 +206,30 @@
         <rect x="11" y="11" width="4" height="4" fill="#DA291C" />
       </svg>
       <span class="brand-name">AEGISQRO</span>
-      <span class="brand-sep"></span>
-      <span class="brand-sub">ZTNA ENDPOINT</span>
     </div>
-    <div class="fabric-status" role="status">
+    <div class="status-pill" role="status">
       <span id="connDot" class="dot"></span>
-      <span id="connText">FABRIC ACTIVO</span>
+      <span id="connText">PROTECCIÓN ACTIVA</span>
     </div>
   </header>
 
-  <section class="site-panel">
-    <div class="site-head">
-      <span class="kicker">SITIO EN INSPECCIÓN</span>
-      <span id="postureBadge" class="posture-badge posture-ok">VERIFICADO</span>
-    </div>
-    <div id="activeDomain" class="site-domain">Analizando destino...</div>
-    <div id="activeVerdict" class="site-verdict">Inspección de identidad de dominio en curso</div>
-    <div class="site-meta">
-      <span id="tagScript">Escritura: Latina</span>
-      <span>·</span>
-      <span>Motor: <strong>Rust/Wasm</strong></span>
-    </div>
-  </section>
+  <main class="content">
+    <section id="statusCard" class="status-card" aria-live="polite">
+      <div id="statusIcon" class="status-icon" aria-hidden="true"></div>
+      <div>
+        <h1 id="statusTitle" class="status-title">Todo está en orden</h1>
+        <p id="statusDesc" class="status-desc">
+          Navega con tranquilidad. AegisQRO vigila enlaces falsos, descargas, contraseñas y portapapeles en segundo plano y solo te avisará si hay peligro.
+        </p>
+      </div>
+    </section>
 
-  <section class="telemetry-bar" aria-label="Telemetría de inspección">
-    <div class="tel-cell">
-      <div class="tel-label">SITIOS</div>
-      <div id="statUrls" class="tel-val">0</div>
-    </div>
-    <div class="tel-cell">
-      <div class="tel-label">HEADERS</div>
-      <div id="statHeaders" class="tel-val">0</div>
-    </div>
-    <div class="tel-cell">
-      <div class="tel-label">COOKIES</div>
-      <div id="statCookies" class="tel-val">0</div>
-    </div>
-    <div class="tel-cell">
-      <div class="tel-label">ARCHIVOS</div>
-      <div id="statDownloads" class="tel-val">0</div>
-    </div>
-  </section>
-
-  <section class="policies-panel">
-    <div class="section-hdr">POLÍTICAS ACTIVAS</div>
-    <div class="policy-row">
-      <span>Filtro Web IDN / Anti-Phishing (Wasm)</span>
-      <span class="mod-on">ACTIVO</span>
-    </div>
-    <div class="policy-row">
-      <span>Auditoría de Headers y Cookies HTTP</span>
-      <span class="mod-on">ACTIVO</span>
-    </div>
-    <div class="policy-row">
-      <span>Control de Descargas Ejecutables</span>
-      <span class="mod-on">ACTIVO</span>
-    </div>
-  </section>
-
-  <section>
-    <div class="events-hdr">
-      <span>REGISTRO DE SEGURIDAD</span>
-      <span id="eventCount">0 EVENTOS</span>
-    </div>
-    <div id="events" class="event-table" role="log" aria-live="polite"></div>
-  </section>
-
-  <footer class="footer">
-    <span>USR: emp_042 (Contabilidad)</span>
-    <span>HOST: win_qro_01</span>
-  </footer>
+    <section id="alertsSection" class="alerts-section">
+      <div class="alerts-hdr">Alertas recientes</div>
+      <div id="alertsList" class="alerts-list" role="log"></div>
+      <button id="clearAlertsBtn" class="btn-clear" type="button">Entendido · Limpiar alertas</button>
+    </section>
+  </main>
 
   <script src="popup.js"></script>
 </body>

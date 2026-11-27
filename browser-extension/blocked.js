@@ -3,12 +3,20 @@ const params = new URLSearchParams(window.location.search);
 const SCRIPT_NAMES = {
   Cyrillic: "Cirílico (IDN Homograph)",
   Greek: "Griego (IDN Homograph)",
-  Mixed: "Mixto"
+  Mixed: "Alfabeto Mixto",
+  UserinfoSpoof: "Suplantación por @ en URL",
+  SubdomainSpoof: "Suplantación por subdominio",
+  DataURI: "Formulario oculto en Data URI"
 };
 
 const rawScore = Number(params.get("score") || 0);
 const pct = rawScore <= 1 ? `${Math.round(rawScore * 100)}%` : `${Math.round(rawScore)}%`;
 const rawScript = params.get("script") || "-";
+const reason = params.get("reason");
+
+if (reason) {
+  document.getElementById("desc").textContent = `${reason} No necesitas hacer nada más, solo sal de esta pestaña.`;
+}
 
 document.getElementById("orig").textContent = params.get("url") || "-";
 document.getElementById("puny").textContent = params.get("punycode") || "-";

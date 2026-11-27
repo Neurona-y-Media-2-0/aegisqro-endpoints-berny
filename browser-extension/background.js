@@ -6,7 +6,12 @@ const EMBEDDED_API_KEY = "aegis-qro-team-token-2026";
 const EMPLOYEE_ID = "emp_042";
 const DEVICE_ID = "win_qro_01";
 
-const DANGEROUS_EXTENSIONS = [".exe", ".bat", ".ps1", ".msi", ".zip"];
+const DANGEROUS_EXTENSIONS = [
+  ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".wsf", ".js", ".jse",
+  ".hta", ".scr", ".pif", ".reg", ".iso", ".img", ".vhd", ".lnk", ".jar", ".zip"
+];
+const DOUBLE_EXT_RE = /\.(pdf|xml|doc|docx|xls|xlsx|jpg|png|txt)\.(exe|scr|bat|cmd|ps1|vbs|js|hta|lnk|msi|iso|zip)$/i;
+
 const PROTECTED_DOMAINS = [
   "apple-support.com",
   "sat.gob.mx",
@@ -136,17 +141,54 @@ function evaluateUrl(rawUrl) {
   }
 }
 
-async function bumpStat(key) {
-  const { stats } = await chrome.storage.local.get({
-    stats: { urls: 0, headers: 0, cookies: 0, downloads: 0 }
-  });
-  stats[key] = (stats[key] || 0) + 1;
-  await chrome.storage.local.set({ stats });
+function detectNavigationSpoofing(rawUrl) {
+  if (rawUrl.toLowerCase().startsWith("data:text/html")) {
+    const lower = rawUrl.toLowerCase();
+    if (lower.includes("<form") || lower.includes("password") || lower.includes("<input")) {
+      return {
+        eventType: "DATA_URI_PHISHING_BLOCKED",
+        scriptLabel: "DataURI",
+        score: 0.95,
+        reason: "Esta página intentó cargar un formulario oculto sin sitio web real."
+      };
+    }
+    return null;
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch (_) {
+    return null;
+  }
+
+  if (parsed.username || parsed.password) {
+    return {
+      eventType: "URL_SPOOFING_BLOCKED",
+      scriptLabel: "UserinfoSpoof",
+      score: 0.98,
+      reason: "Este enlace usa un truco en la dirección web para ocultar el sitio real al que te dirige."
+    };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  for (const target of PROTECTED_DOMAINS) {
+    if (host !== target && !host.endsWith(`.${target}`) && host.includes(target)) {
+      return {
+        eventType: "SUBDOMAIN_SPOOFING_BLOCKED",
+        scriptLabel: "SubdomainSpoof",
+        score: 0.92,
+        reason: `Esta dirección intenta hacerse pasar por ${target} usando un dominio falso.`
+      };
+    }
+  }
+
+  return null;
 }
 
 async function sendTelemetry(event) {
   const { recentEvents } = await chrome.storage.local.get({ recentEvents: [] });
-  const updated = [event, ...recentEvents].slice(0, 20);
+  const updated = [event, ...recentEvents].slice(0, 30);
   await chrome.storage.local.set({ recentEvents: updated });
 
   for (const base of API_ENDPOINTS) {
@@ -160,10 +202,7 @@ async function sendTelemetry(event) {
         body: JSON.stringify(event)
       });
       if (resp.ok) {
-        await chrome.storage.local.set({
-          connectionStatus: "online",
-          activeEndpoint: base
-        });
+        await chrome.storage.local.set({ connectionStatus: "online" });
         return;
       }
     } catch (_) {
@@ -171,33 +210,118 @@ async function sendTelemetry(event) {
     }
   }
 
+  await chrome.storage.local.set({ connectionStatus: "offline" });
+}
+
+async function triggerUserAlarm({ title, message, eventType, target, notifyTab }) {
+  const { userAlerts } = await chrome.storage.local.get({ userAlerts: [] });
+  const newAlert = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    eventType,
+    title,
+    message,
+    target: target || "",
+    timestamp: new Date().toISOString()
+  };
+
   await chrome.storage.local.set({
-    connectionStatus: "offline",
-    activeEndpoint: API_ENDPOINTS[0]
+    userAlerts: [newAlert, ...userAlerts].slice(0, 15)
   });
+
+  try {
+    await chrome.action.setBadgeBackgroundColor({ color: "#DA291C" });
+    await chrome.action.setBadgeText({ text: "!" });
+  } catch (_) {}
+
+  try {
+    chrome.notifications.create({
+      type: "basic",
+      iconUrl: chrome.runtime.getURL("icon128.png"),
+      title: `AegisQRO: ${title}`,
+      message,
+      priority: 2
+    });
+  } catch (_) {}
+
+  if (notifyTab) {
+    try {
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (activeTab && activeTab.id) {
+        chrome.tabs.sendMessage(activeTab.id, {
+          type: "AEGIS_SHOW_ALARM",
+          title,
+          message
+        }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+}
+
+function redirectTabToBlocked(tabId, event, friendlyReason) {
+  const blockedUrl = chrome.runtime.getURL("blocked.html") +
+    `?url=${encodeURIComponent(event.details.original_url)}` +
+    `&punycode=${encodeURIComponent(event.details.punycode_url)}` +
+    `&script=${encodeURIComponent(event.details.detected_script)}` +
+    `&score=${encodeURIComponent(event.details.similarity_score)}` +
+    `&reason=${encodeURIComponent(friendlyReason)}`;
+  chrome.tabs.update(tabId, { url: blockedUrl });
 }
 
 chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   if (details.frameId !== 0) return;
-  if (!details.url.startsWith("http://") && !details.url.startsWith("https://")) return;
+  const url = details.url || "";
+  const isHttp = url.startsWith("http://") || url.startsWith("https://");
+  const isDataHtml = url.toLowerCase().startsWith("data:text/html");
+  if (!isHttp && !isDataHtml) return;
 
-  await bumpStat("urls");
-  const event = evaluateUrl(details.url);
-  if (event.event_type === "HOMOGRAPH_BLOCKED") {
-    const blockedUrl = chrome.runtime.getURL("blocked.html") +
-      `?url=${encodeURIComponent(event.details.original_url)}` +
-      `&punycode=${encodeURIComponent(event.details.punycode_url)}` +
-      `&script=${encodeURIComponent(event.details.detected_script)}` +
-      `&score=${encodeURIComponent(event.details.similarity_score)}`;
-    chrome.tabs.update(details.tabId, { url: blockedUrl });
+  const spoof = detectNavigationSpoofing(url);
+  if (spoof) {
+    const event = {
+      employee_id: EMPLOYEE_ID,
+      device_id: DEVICE_ID,
+      timestamp: new Date().toISOString(),
+      event_type: spoof.eventType,
+      details: {
+        original_url: url,
+        punycode_url: url,
+        detected_script: spoof.scriptLabel,
+        similarity_score: spoof.score,
+        action_taken: "BLOCKED"
+      }
+    };
+    redirectTabToBlocked(details.tabId, event, spoof.reason);
     await sendTelemetry(event);
+    await triggerUserAlarm({
+      title: "Página falsa bloqueada",
+      message: spoof.reason,
+      eventType: spoof.eventType,
+      target: url,
+      notifyTab: false
+    });
+    return;
+  }
+
+  if (!isHttp) return;
+
+  const event = evaluateUrl(url);
+  if (event.event_type === "HOMOGRAPH_BLOCKED") {
+    const friendlyReason = "Esta página imita un sitio legítimo usando letras engañosas de otro alfabeto para robar tus datos.";
+    redirectTabToBlocked(details.tabId, event, friendlyReason);
+    await sendTelemetry(event);
+    await triggerUserAlarm({
+      title: "Página falsa bloqueada",
+      message: friendlyReason,
+      eventType: event.event_type,
+      target: event.details.original_url,
+      notifyTab: false
+    });
   }
 });
 
+// Auditoría silenciosa de Headers HTTP hacia el SOC (sin molestar al usuario)
 chrome.webRequest.onHeadersReceived.addListener(
   async (details) => {
     if (details.type !== "main_frame" || !details.responseHeaders) return;
-    await bumpStat("headers");
     const setCookies = details.responseHeaders.filter(
       (h) => h.name.toLowerCase() === "set-cookie"
     );
@@ -226,12 +350,12 @@ chrome.webRequest.onHeadersReceived.addListener(
   ["responseHeaders"]
 );
 
+// Auditoría silenciosa de Cookies inseguras hacia el SOC (sin molestar al usuario)
 chrome.cookies.onChanged.addListener(async (changeInfo) => {
   if (changeInfo.removed) return;
   const c = changeInfo.cookie;
   const name = (c.name || "").toLowerCase();
   if ((name.includes("session") || name.includes("auth") || name.includes("token")) && (!c.httpOnly || !c.secure)) {
-    await bumpStat("cookies");
     await sendTelemetry({
       employee_id: EMPLOYEE_ID,
       device_id: DEVICE_ID,
@@ -249,15 +373,20 @@ chrome.cookies.onChanged.addListener(async (changeInfo) => {
 });
 
 chrome.downloads.onCreated.addListener(async (downloadItem) => {
-  const target = (downloadItem.filename || downloadItem.url || "").toLowerCase();
-  const matchedExt = DANGEROUS_EXTENSIONS.find((ext) => target.endsWith(ext));
-  if (!matchedExt) return;
-
-  await bumpStat("downloads");
+  const rawName = downloadItem.filename || downloadItem.url || "";
+  const cleanName = rawName.split("?")[0].split("#")[0].toLowerCase();
+  const matchedExt = DANGEROUS_EXTENSIONS.find((ext) => cleanName.endsWith(ext));
+  const isDoubleExt = DOUBLE_EXT_RE.test(cleanName);
+  if (!matchedExt && !isDoubleExt) return;
 
   try {
     await chrome.downloads.cancel(downloadItem.id);
   } catch (_) {}
+
+  const fileNameOnly = cleanName.split(/[\\/]/).pop() || cleanName;
+  const msg = isDoubleExt
+    ? `Se canceló el archivo "${fileNameOnly}" porque oculta un programa peligroso con doble extensión.`
+    : `Se canceló la descarga de "${fileNameOnly}" porque puede contener software malicioso.`;
 
   const event = {
     employee_id: EMPLOYEE_ID,
@@ -265,12 +394,67 @@ chrome.downloads.onCreated.addListener(async (downloadItem) => {
     timestamp: new Date().toISOString(),
     event_type: "DANGEROUS_DOWNLOAD_BLOCKED",
     details: {
-      original_url: downloadItem.url || target,
-      punycode_url: downloadItem.url || target,
-      detected_script: "N/A",
+      original_url: downloadItem.url || rawName,
+      punycode_url: downloadItem.url || rawName,
+      detected_script: isDoubleExt ? "DoubleExtension" : "Executable",
       similarity_score: 1.0,
       action_taken: "BLOCKED"
     }
   };
+
   await sendTelemetry(event);
+  await triggerUserAlarm({
+    title: "Archivo peligroso cancelado",
+    message: msg,
+    eventType: event.event_type,
+    target: fileNameOnly,
+    notifyTab: true
+  });
+});
+
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (!msg || !msg.type) return;
+
+  if (msg.type === "AEGIS_CONTENT_THREAT") {
+    const event = {
+      employee_id: EMPLOYEE_ID,
+      device_id: DEVICE_ID,
+      timestamp: new Date().toISOString(),
+      event_type: msg.eventType || "CONTENT_THREAT_BLOCKED",
+      details: {
+        original_url: msg.url || "",
+        punycode_url: msg.url || "",
+        detected_script: msg.scriptLabel || "DOM",
+        similarity_score: 0.95,
+        action_taken: "BLOCKED"
+      }
+    };
+    sendTelemetry(event);
+    triggerUserAlarm({
+      title: msg.friendlyTitle || "Amenaza detenida",
+      message: msg.friendlyMessage || "Se bloqueó una acción sospechosa en esta página.",
+      eventType: event.event_type,
+      target: msg.url || "",
+      notifyTab: false
+    });
+  } else if (msg.type === "AEGIS_SUSPICIOUS_HOST" && sender?.tab?.id) {
+    const event = evaluateUrl(msg.url);
+    if (event.event_type === "HOMOGRAPH_BLOCKED") {
+      const friendlyReason = "Esta página imita un sitio legítimo usando letras engañosas de otro alfabeto para robar tus datos.";
+      redirectTabToBlocked(sender.tab.id, event, friendlyReason);
+      sendTelemetry(event);
+      triggerUserAlarm({
+        title: "Página falsa bloqueada",
+        message: friendlyReason,
+        eventType: event.event_type,
+        target: event.details.original_url,
+        notifyTab: false
+      });
+    }
+  } else if (msg.type === "AEGIS_CLEAR_ALERTS") {
+    chrome.storage.local.set({ userAlerts: [] });
+    try {
+      chrome.action.setBadgeText({ text: "" });
+    } catch (_) {}
+  }
 });

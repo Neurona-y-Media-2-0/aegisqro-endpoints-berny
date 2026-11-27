@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AegisQRO — Filtro de Seguridad Web</title>
+  <title>AegisQRO — Alerta de Seguridad</title>
   <style>
     * {
       box-sizing: border-box;
@@ -20,7 +20,6 @@
       flex-direction: column;
     }
 
-    /* Barra Superior Institucional */
     .topbar {
       background: #000000;
       border-bottom: 3px solid #DA291C;
@@ -45,26 +44,6 @@
       color: #FFFFFF;
     }
 
-    .brand-divider {
-      color: #54606B;
-      font-size: 13px;
-    }
-
-    .brand-module {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      color: #A0AAB2;
-    }
-
-    .policy-tag {
-      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
-      font-size: 11px;
-      color: #A0AAB2;
-      letter-spacing: 0.04em;
-    }
-
-    /* Contenedor Documental Centrado con Alineación Izquierda */
     .stage {
       flex: 1;
       display: flex;
@@ -75,12 +54,12 @@
 
     .panel {
       width: 100%;
-      max-width: 680px;
+      max-width: 600px;
       background: #FFFFFF;
       border: 1px solid #CCCFD1;
       border-top: 4px solid #DA291C;
       border-radius: 2px;
-      padding: 32px 36px;
+      padding: 32px 34px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
       text-align: left;
     }
@@ -103,19 +82,52 @@
     }
 
     .lead {
-      margin: 0;
-      font-size: 13.5px;
+      margin: 0 0 22px;
+      font-size: 14px;
       line-height: 1.55;
       color: #323E48;
     }
 
-    /* Tabla Técnica Estructurada */
+    .actions {
+      margin-bottom: 22px;
+    }
+
+    .btn-red {
+      appearance: none;
+      background: #DA291C;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 2px;
+      padding: 11px 22px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-red:hover {
+      background: #C6251B;
+    }
+
+    .tech-details {
+      border-top: 1px solid #E1E4E6;
+      padding-top: 14px;
+      font-size: 12px;
+      color: #54606B;
+    }
+
+    .tech-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #323E48;
+      user-select: none;
+    }
+
     .tech-table {
       width: 100%;
       border-collapse: collapse;
       border: 1px solid #CCCFD1;
-      margin: 20px 0 24px;
-      font-size: 12.5px;
+      margin-top: 12px;
+      font-size: 12px;
     }
 
     .tech-table tr {
@@ -127,61 +139,25 @@
     }
 
     .tech-table th {
-      width: 190px;
+      width: 170px;
       background: #F8F9FA;
       color: #323E48;
       font-weight: 600;
-      padding: 9px 12px;
+      padding: 8px 10px;
       border-right: 1px solid #E1E4E6;
       text-align: left;
-      vertical-align: top;
     }
 
     .tech-table td {
-      padding: 9px 12px;
+      padding: 8px 10px;
       font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
       color: #1B242B;
       word-break: break-all;
-      vertical-align: top;
     }
 
     .val-danger {
       color: #DA291C;
       font-weight: 600;
-    }
-
-    /* Pie del Documento */
-    .panel-footer {
-      border-top: 1px solid #E1E4E6;
-      padding-top: 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .endpoint-meta {
-      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
-      font-size: 11.5px;
-      color: #54606B;
-    }
-
-    .btn-red {
-      appearance: none;
-      background: #DA291C;
-      color: #FFFFFF;
-      border: none;
-      border-radius: 2px;
-      padding: 10px 20px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 0.15s ease;
-    }
-
-    .btn-red:hover {
-      background: #C6251B;
     }
   </style>
 </head>
@@ -199,53 +175,44 @@
         <rect x="11" y="11" width="4" height="4" fill="#DA291C" />
       </svg>
       <span class="brand-name">AEGISQRO</span>
-      <span class="brand-divider">|</span>
-      <span class="brand-module">FILTRO DE SEGURIDAD WEB</span>
     </div>
-    <span class="policy-tag">POLÍTICA ZERO-TRUST ENDPOINT</span>
   </header>
 
   <main class="stage">
     <section class="panel" role="alertdialog" aria-labelledby="title" aria-describedby="desc">
-      <div class="kicker">ACCESO RESTRINGIDO · AMENAZA IDN / PHISHING</div>
-      <h1 id="title">Página web bloqueada por suplantación de dominio</h1>
+      <div class="kicker">ALERTA DE SEGURIDAD</div>
+      <h1 id="title">Detuvimos el acceso a esta página por tu seguridad</h1>
       <p id="desc" class="lead">
-        El dominio solicitado emplea caracteres homógrafos de otro alfabeto para imitar un servicio corporativo o bancario legítimo. La solicitud fue detenida localmente antes de establecer conexión.
+        Esta página intenta hacerse pasar por un sitio oficial para robar tu información. No necesitas hacer nada más, solo sal de esta pestaña.
       </p>
 
-      <table class="tech-table">
-        <tbody>
-          <tr>
-            <th scope="row">Categoría</th>
-            <td>Phishing / Suplantación Homógrafa (IDN)</td>
-          </tr>
-          <tr>
-            <th scope="row">URL solicitada</th>
-            <td><span id="orig" class="val-danger">-</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Punycode real</th>
-            <td><span id="puny">-</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Escritura detectada</th>
-            <td><span id="script">-</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Similitud léxica</th>
-            <td><span id="score">-</span></td>
-          </tr>
-          <tr>
-            <th scope="row">Acción de política</th>
-            <td>BLOQUEADO · Telemetría enviada al SOC</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="panel-footer">
-        <span class="endpoint-meta">Endpoint: win_qro_01 · Usuario: emp_042</span>
-        <button id="backBtn" type="button" class="btn-red">Volver a un sitio seguro</button>
+      <div class="actions">
+        <button id="backBtn" type="button" class="btn-red">Salir y volver a un sitio seguro</button>
       </div>
+
+      <details class="tech-details">
+        <summary>Información técnica para Soporte TI</summary>
+        <table class="tech-table">
+          <tbody>
+            <tr>
+              <th scope="row">URL solicitada</th>
+              <td><span id="orig" class="val-danger">-</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Punycode real</th>
+              <td><span id="puny">-</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Indicador detectado</th>
+              <td><span id="script">-</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Similitud léxica</th>
+              <td><span id="score">-</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
     </section>
   </main>
 
