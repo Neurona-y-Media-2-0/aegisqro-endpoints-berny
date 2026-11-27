@@ -1,17 +1,27 @@
 const EVENT_LABELS = {
-  HOMOGRAPH_BLOCKED: { title: "Suplantación de Dominio Bloqueada", level: "danger", icon: "!" },
-  DANGEROUS_DOWNLOAD_BLOCKED: { title: "Ejecutable Peligroso Retenido", level: "danger", icon: "↓" },
-  INSECURE_HEADER_DETECTED: { title: "Header de Sesión Sin Cifrado", level: "warn", icon: "⚡" },
-  INSECURE_COOKIE_DETECTED: { title: "Cookie Expuesta Detectada", level: "warn", icon: "🍪" }
+  HOMOGRAPH_BLOCKED: { code: "BLOQUEO", title: "Dominio homógrafo interceptado", sev: "crit" },
+  DANGEROUS_DOWNLOAD_BLOCKED: { code: "BLOQUEO", title: "Descarga ejecutable retenida", sev: "crit" },
+  INSECURE_HEADER_DETECTED: { code: "ALERTA", title: "Header de sesión sin Secure/HttpOnly", sev: "warn" },
+  INSECURE_COOKIE_DETECTED: { code: "ALERTA", title: "Cookie de sesión expuesta", sev: "warn" }
 };
 
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function formatTime(iso) {
-  if (!iso) return "Ahora";
+  if (!iso) return "--:--";
   try {
     const d = new Date(iso);
-    return d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+    if (Number.isNaN(d.getTime())) return "--:--";
+    return d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
   } catch (_) {
-    return "Ahora";
+    return "--:--";
   }
 }
 
@@ -28,32 +38,38 @@ function cleanUrlDisplay(raw) {
 async function inspectCurrentTab() {
   const domainEl = document.getElementById("activeDomain");
   const verdictEl = document.getElementById("activeVerdict");
-  const scriptTag = document.getElementById("tagScript");
-  const heroIcon = document.getElementById("heroIcon");
+  const scriptEl = document.getElementById("tagScript");
+  const badgeEl = document.getElementById("postureBadge");
 
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.url) {
-      domainEl.textContent = "Pestaña del Sistema";
-      verdictEl.textContent = "Sin tráfico externo en esta vista";
+      domainEl.textContent = "Entorno local del navegador";
+      verdictEl.textContent = "Sin tráfico externo en esta pestaña";
+      scriptEl.textContent = "Escritura: N/A";
+      badgeEl.textContent = "SISTEMA";
+      badgeEl.className = "posture-badge posture-sys";
       return;
     }
 
     if (tab.url.includes("blocked.html")) {
       const params = new URL(tab.url).searchParams;
-      const blockedOrig = params.get("url") || "Sitio Bloqueado";
+      const blockedOrig = params.get("url") || "Sitio bloqueado";
       const script = params.get("script") || "Cyrillic";
       domainEl.textContent = cleanUrlDisplay(blockedOrig);
-      verdictEl.textContent = "Amenaza homógrafa neutralizada a tiempo";
-      scriptTag.textContent = `Alfabeto ${script}`;
-      scriptTag.className = "tag warn";
-      heroIcon.className = "shield-ring danger";
+      verdictEl.textContent = "Solicitud detenida por política Anti-Phishing IDN";
+      scriptEl.textContent = `Escritura: ${script}`;
+      badgeEl.textContent = "BLOQUEADO";
+      badgeEl.className = "posture-badge posture-crit";
       return;
     }
 
     if (!tab.url.startsWith("http://") && !tab.url.startsWith("https://")) {
-      domainEl.textContent = "Navegador Protegido";
-      verdictEl.textContent = "Inspección Zero-Trust en espera de navegación";
+      domainEl.textContent = "Pestaña interna de Chrome";
+      verdictEl.textContent = "Agente en espera de tráfico HTTP/HTTPS";
+      scriptEl.textContent = "Escritura: N/A";
+      badgeEl.textContent = "SISTEMA";
+      badgeEl.className = "posture-badge posture-sys";
       return;
     }
 
@@ -64,21 +80,23 @@ async function inspectCurrentTab() {
 
     domainEl.textContent = host;
     if (hasCyrillic || hasGreek) {
-      verdictEl.textContent = "Caracteres internacionales detectados";
-      scriptTag.textContent = hasCyrillic ? "Alfabeto Cirílico" : "Alfabeto Griego";
-      scriptTag.className = "tag warn";
-      heroIcon.className = "shield-ring danger";
+      verdictEl.textContent = "Caracteres no latinos detectados en el nombre de host";
+      scriptEl.textContent = hasCyrillic ? "Escritura: Cirílica" : "Escritura: Griega";
+      badgeEl.textContent = "RIESGO";
+      badgeEl.className = "posture-badge posture-crit";
     } else {
       verdictEl.textContent = u.protocol === "https:"
-        ? "Dominio auténtico • Conexión cifrada"
-        : "Dominio auténtico • Conexión HTTP estándar";
-      scriptTag.textContent = "Alfabeto Latino";
-      scriptTag.className = "tag safe";
-      heroIcon.className = "shield-ring";
+        ? "Dominio validado · Transporte TLS activo"
+        : "Dominio validado · Transporte HTTP sin cifrar";
+      scriptEl.textContent = "Escritura: Latina";
+      badgeEl.textContent = "VERIFICADO";
+      badgeEl.className = "posture-badge posture-ok";
     }
   } catch (_) {
-    domainEl.textContent = "Protección Activa";
-    verdictEl.textContent = "Monitoreando navegación en tiempo real";
+    domainEl.textContent = "Endpoint protegido";
+    verdictEl.textContent = "Monitoreo de red y sesiones activo";
+    badgeEl.textContent = "VERIFICADO";
+    badgeEl.className = "posture-badge posture-ok";
   }
 }
 
@@ -88,7 +106,7 @@ function render(data) {
   const isOnline = data.connectionStatus === "online";
 
   dot.className = isOnline ? "dot" : "dot standby";
-  text.textContent = isOnline ? "SOC Sincronizado" : "Protección Activa";
+  text.textContent = isOnline ? "SOC CONECTADO" : "PROTECCIÓN LOCAL";
 
   const stats = data.stats || { urls: 0, headers: 0, cookies: 0, downloads: 0 };
   document.getElementById("statUrls").textContent = stats.urls || 0;
@@ -96,33 +114,32 @@ function render(data) {
   document.getElementById("statCookies").textContent = stats.cookies || 0;
   document.getElementById("statDownloads").textContent = stats.downloads || 0;
 
-  const container = document.getElementById("events");
   const events = data.recentEvents || [];
+  document.getElementById("eventCount").textContent = `${events.length} EVENTOS`;
 
+  const container = document.getElementById("events");
   if (!events.length) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <strong>Sin amenazas detectadas</strong>
-        Tu navegación, cookies y descargas están limpias.
-      </div>
-    `;
+    container.innerHTML = `<div class="empty-row">0 incidentes registrados en la sesión actual.</div>`;
     return;
   }
 
   container.innerHTML = events.map((e) => {
     const meta = EVENT_LABELS[e.event_type] || {
-      title: e.event_type,
-      level: "danger",
-      icon: "!"
+      code: "ALERTA",
+      title: e.event_type || "Evento de seguridad",
+      sev: "warn"
     };
+    const isWarn = meta.sev === "warn";
     return `
-      <div class="event-row">
-        <div class="event-icon ${meta.level === "warn" ? "warn" : ""}">${meta.icon}</div>
-        <div class="event-body">
-          <div class="event-title">${meta.title}</div>
-          <div class="event-sub">${cleanUrlDisplay(e.details?.original_url)}</div>
+      <div class="event-row ${isWarn ? "warn" : ""}">
+        <div class="event-top">
+          <div class="event-title-wrap">
+            <span class="sev-tag ${isWarn ? "sev-warn" : "sev-crit"}">${escapeHtml(meta.code)}</span>
+            <span class="event-title">${escapeHtml(meta.title)}</span>
+          </div>
+          <span class="event-time">${escapeHtml(formatTime(e.timestamp))}</span>
         </div>
-        <div class="event-time">${formatTime(e.timestamp)}</div>
+        <div class="event-url">${escapeHtml(cleanUrlDisplay(e.details?.original_url))}</div>
       </div>
     `;
   }).join("");
@@ -132,7 +149,7 @@ inspectCurrentTab();
 
 chrome.storage.local.get(
   {
-    connectionStatus: "online",
+    connectionStatus: "offline",
     stats: { urls: 0, headers: 0, cookies: 0, downloads: 0 },
     recentEvents: []
   },
@@ -143,7 +160,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   chrome.storage.local.get(
     {
-      connectionStatus: "online",
+      connectionStatus: "offline",
       stats: { urls: 0, headers: 0, cookies: 0, downloads: 0 },
       recentEvents: []
     },

@@ -2,61 +2,32 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>AegisQRO</title>
+  <title>AegisQRO ZTNA Endpoint</title>
   <style>
-    :root {
-      --bg: #F5F5F7;
-      --card: rgba(255, 255, 255, 0.86);
-      --card-solid: #FFFFFF;
-      --border: rgba(0, 0, 0, 0.07);
-      --text-primary: #1D1D1F;
-      --text-secondary: #86868B;
-      --accent-blue: #007AFF;
-      --accent-green: #34C759;
-      --accent-amber: #FF9500;
-      --accent-red: #FF3B30;
-      --pill-bg: rgba(118, 118, 128, 0.12);
-      --shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #000000;
-        --card: rgba(28, 28, 30, 0.88);
-        --card-solid: #1C1C1E;
-        --border: rgba(255, 255, 255, 0.09);
-        --text-primary: #F5F5F7;
-        --text-secondary: #98989D;
-        --accent-blue: #0A84FF;
-        --accent-green: #30D158;
-        --accent-amber: #FF9F0A;
-        --accent-red: #FF453A;
-        --pill-bg: rgba(118, 118, 128, 0.24);
-        --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-      }
-    }
-
     * {
       box-sizing: border-box;
       -webkit-font-smoothing: antialiased;
     }
 
     body {
-      width: 360px;
+      width: 380px;
       margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text-primary);
-      user-select: none;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #F4F5F6;
+      color: #1B242B;
+      font-size: 12px;
+      line-height: 1.4;
     }
 
-    /* Top Bar */
+    /* Header Institucional Estilo Fortinet */
     .topbar {
+      background: #000000;
+      border-bottom: 3px solid #DA291C;
+      padding: 11px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
     }
 
     .brand {
@@ -65,353 +36,398 @@
       gap: 8px;
     }
 
-    .brand-icon {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      background: linear-gradient(180deg, var(--accent-blue), #0051D5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      box-shadow: 0 2px 6px rgba(0, 122, 255, 0.28);
+    .brand-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #FFFFFF;
     }
 
-    .brand-title {
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
+    .brand-sep {
+      width: 1px;
+      height: 12px;
+      background: #323E48;
     }
 
     .brand-sub {
-      font-size: 11px;
-      color: var(--text-secondary);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: #A0AAB2;
     }
 
-    .cloud-pill {
-      display: inline-flex;
+    .fabric-status {
+      display: flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--pill-bg);
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-primary);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #FFFFFF;
     }
 
     .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent-green);
-      box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.18);
+      width: 6px;
+      height: 6px;
+      background: #1E8E3E;
+      display: inline-block;
     }
 
     .dot.standby {
-      background: var(--accent-blue);
-      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18);
+      background: #D97706;
     }
 
-    /* Hero Current Site Card */
-    .hero-card {
-      background: var(--card);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      box-shadow: var(--shadow);
-      margin-bottom: 12px;
+    /* Panel de Inspección de Sitio Actual */
+    .site-panel {
+      background: #FFFFFF;
+      border-bottom: 1px solid #CCCFD1;
+      padding: 12px 14px;
+    }
+
+    .site-head {
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
+      margin-bottom: 4px;
     }
 
-    .shield-ring {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: rgba(52, 199, 89, 0.14);
-      color: var(--accent-green);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .shield-ring.danger {
-      background: rgba(255, 59, 48, 0.14);
-      color: var(--accent-red);
-    }
-
-    .hero-info {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .hero-domain {
-      font-size: 15px;
+    .kicker {
+      font-size: 10px;
       font-weight: 600;
-      letter-spacing: -0.015em;
+      letter-spacing: 0.05em;
+      color: #54606B;
+      text-transform: uppercase;
+    }
+
+    .posture-badge {
+      border-radius: 2px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .posture-ok {
+      background: #E8F5E9;
+      color: #1E8E3E;
+      border: 1px solid #B7DFB9;
+    }
+
+    .posture-sys {
+      background: #F4F5F6;
+      color: #54606B;
+      border: 1px solid #CCCFD1;
+    }
+
+    .posture-crit {
+      background: #FDF2F2;
+      color: #DA291C;
+      border: 1px solid #F5B7B1;
+    }
+
+    .site-domain {
+      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1B242B;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .hero-verdict {
-      font-size: 12px;
-      color: var(--text-secondary);
+    .site-verdict {
+      font-size: 11px;
+      color: #54606B;
       margin-top: 2px;
     }
 
-    .hero-tags {
-      display: flex;
-      gap: 6px;
+    .site-meta {
       margin-top: 8px;
-      flex-wrap: wrap;
-    }
-
-    .tag {
-      font-size: 10px;
-      font-weight: 500;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: var(--pill-bg);
-      color: var(--text-secondary);
-    }
-
-    .tag.safe {
-      background: rgba(52, 199, 89, 0.14);
-      color: var(--accent-green);
-    }
-
-    .tag.warn {
-      background: rgba(255, 59, 48, 0.14);
-      color: var(--accent-red);
-    }
-
-    /* Section Header */
-    .section-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin: 12px 4px 6px;
-    }
-
-    /* Metrics Bento Grid */
-    .bento {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .metric-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .metric-top {
+      padding-top: 7px;
+      border-top: 1px solid #EBEEF0;
+      font-size: 10.5px;
+      color: #54606B;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-secondary);
-      font-weight: 500;
+      gap: 6px;
     }
 
-    .metric-val {
-      font-size: 20px;
+    .site-meta strong {
+      color: #1B242B;
       font-weight: 600;
-      letter-spacing: -0.02em;
-      margin-top: 4px;
+    }
+
+    /* Barra Horizontal de Telemetría (4 Columnas con divisores verticales) */
+    .telemetry-bar {
+      background: #F4F5F6;
+      border-bottom: 1px solid #CCCFD1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .tel-cell {
+      padding: 10px 10px;
+    }
+
+    .tel-cell + .tel-cell {
+      border-left: 1px solid #CCCFD1;
+    }
+
+    .tel-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #54606B;
+      text-transform: uppercase;
+    }
+
+    .tel-val {
+      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1B242B;
+      margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
 
-    /* Grouped List (Apple Settings Style) */
-    .grouped-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      box-shadow: var(--shadow);
-      overflow: hidden;
+    /* Tabla Compacta de Políticas Activas */
+    .policies-panel {
+      background: #FFFFFF;
+      border-bottom: 1px solid #CCCFD1;
     }
 
-    .event-list {
-      max-height: 156px;
+    .section-hdr {
+      padding: 8px 14px 5px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #54606B;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .policy-row {
+      padding: 6px 14px;
+      border-top: 1px solid #EBEEF0;
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #1B242B;
+    }
+
+    .mod-on {
+      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: #1E8E3E;
+      letter-spacing: 0.04em;
+    }
+
+    /* Registro de Seguridad */
+    .events-hdr {
+      background: #F4F5F6;
+      padding: 8px 14px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #54606B;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .event-table {
+      background: #FFFFFF;
+      border-top: 1px solid #CCCFD1;
+      border-bottom: 1px solid #CCCFD1;
+      max-height: 148px;
       overflow-y: auto;
     }
 
     .event-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
+      border-left: 3px solid #DA291C;
+      border-bottom: 1px solid #EBEEF0;
+      padding: 8px 12px;
+    }
+
+    .event-row.warn {
+      border-left-color: #D97706;
     }
 
     .event-row:last-child {
       border-bottom: none;
     }
 
-    .event-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+    .event-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .event-title-wrap {
       display: flex;
       align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      font-size: 13px;
-      background: rgba(255, 59, 48, 0.14);
-      color: var(--accent-red);
-    }
-
-    .event-icon.warn {
-      background: rgba(255, 149, 0, 0.15);
-      color: var(--accent-amber);
-    }
-
-    .event-body {
+      gap: 6px;
       min-width: 0;
-      flex: 1;
+    }
+
+    .sev-tag {
+      border-radius: 2px;
+      padding: 1px 5px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .sev-crit {
+      background: #FDF2F2;
+      color: #DA291C;
+      border: 1px solid #F5B7B1;
+    }
+
+    .sev-warn {
+      background: #FEF3C7;
+      color: #D97706;
+      border: 1px solid #FCD34D;
     }
 
     .event-title {
-      font-size: 12px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .event-sub {
       font-size: 11px;
-      color: var(--text-secondary);
+      font-weight: 600;
+      color: #1B242B;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 1px;
     }
 
     .event-time {
+      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
       font-size: 10px;
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
+      color: #54606B;
       flex-shrink: 0;
     }
 
-    .empty-state {
-      padding: 20px 14px;
-      text-align: center;
-      color: var(--text-secondary);
-      font-size: 12px;
+    .event-url {
+      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
+      font-size: 10.5px;
+      color: #54606B;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 3px;
     }
 
-    .empty-state strong {
-      display: block;
-      color: var(--text-primary);
-      font-weight: 600;
-      margin-bottom: 2px;
-    }
-
-    /* Footer Device Pill */
-    .footer {
-      margin-top: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    .empty-row {
+      padding: 16px 14px;
       font-size: 11px;
-      color: var(--text-secondary);
-      padding: 0 4px;
+      color: #54606B;
+      text-align: center;
+    }
+
+    /* Footer Técnico */
+    .footer {
+      padding: 8px 14px;
+      background: #F4F5F6;
+      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
+      font-size: 10px;
+      color: #54606B;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
   </style>
 </head>
 <body>
-  <div class="topbar">
+  <header class="topbar">
     <div class="brand">
-      <div class="brand-icon" aria-hidden="true">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        </svg>
-      </div>
-      <div>
-        <div class="brand-title">AegisQRO</div>
-        <div class="brand-sub">Protección de Endpoint</div>
-      </div>
-    </div>
-    <div class="cloud-pill" role="status">
-      <span id="connDot" class="dot"></span>
-      <span id="connText">Protegido</span>
-    </div>
-  </div>
-
-  <!-- Active Tab Inspection Card -->
-  <div class="hero-card">
-    <div id="heroIcon" class="shield-ring" aria-hidden="true">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        <path d="m9 12 2 2 4-4"/>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="4" height="4" fill="#DA291C" />
+        <rect x="6" y="1" width="4" height="4" fill="#FFFFFF" />
+        <rect x="11" y="1" width="4" height="4" fill="#DA291C" />
+        <rect x="1" y="6" width="4" height="4" fill="#FFFFFF" />
+        <rect x="11" y="6" width="4" height="4" fill="#FFFFFF" />
+        <rect x="1" y="11" width="4" height="4" fill="#DA291C" />
+        <rect x="6" y="11" width="4" height="4" fill="#FFFFFF" />
+        <rect x="11" y="11" width="4" height="4" fill="#DA291C" />
       </svg>
+      <span class="brand-name">AEGISQRO</span>
+      <span class="brand-sep"></span>
+      <span class="brand-sub">ZTNA ENDPOINT</span>
     </div>
-    <div class="hero-info">
-      <div id="activeDomain" class="hero-domain">Analizando pestaña...</div>
-      <div id="activeVerdict" class="hero-verdict">Identidad de dominio verificada</div>
-      <div class="hero-tags">
-        <span id="tagScript" class="tag safe">Alfabeto Latino</span>
-        <span id="tagEngine" class="tag">Motor Wasm</span>
-      </div>
+    <div class="fabric-status" role="status">
+      <span id="connDot" class="dot"></span>
+      <span id="connText">FABRIC ACTIVO</span>
     </div>
-  </div>
+  </header>
 
-  <div class="section-label">Informe de Privacidad y Red</div>
-  <div class="bento">
-    <div class="metric-card">
-      <div class="metric-top">
-        <span>Sitios Verificados</span>
-        <span aria-hidden="true">🌐</span>
-      </div>
-      <div id="statUrls" class="metric-val">0</div>
+  <section class="site-panel">
+    <div class="site-head">
+      <span class="kicker">SITIO EN INSPECCIÓN</span>
+      <span id="postureBadge" class="posture-badge posture-ok">VERIFICADO</span>
     </div>
-    <div class="metric-card">
-      <div class="metric-top">
-        <span>Headers HTTP</span>
-        <span aria-hidden="true">🔒</span>
-      </div>
-      <div id="statHeaders" class="metric-val">0</div>
+    <div id="activeDomain" class="site-domain">Analizando destino...</div>
+    <div id="activeVerdict" class="site-verdict">Inspección de identidad de dominio en curso</div>
+    <div class="site-meta">
+      <span id="tagScript">Escritura: Latina</span>
+      <span>·</span>
+      <span>Motor: <strong>Rust/Wasm</strong></span>
     </div>
-    <div class="metric-card">
-      <div class="metric-top">
-        <span>Cookies Revisadas</span>
-        <span aria-hidden="true">🍪</span>
-      </div>
-      <div id="statCookies" class="metric-val">0</div>
-    </div>
-    <div class="metric-card">
-      <div class="metric-top">
-        <span>Descargas Frenadas</span>
-        <span aria-hidden="true">🛡️</span>
-      </div>
-      <div id="statDownloads" class="metric-val">0</div>
-    </div>
-  </div>
+  </section>
 
-  <div class="section-label">Actividad Reciente</div>
-  <div class="grouped-card">
-    <div id="events" class="event-list" role="log" aria-live="polite"></div>
-  </div>
+  <section class="telemetry-bar" aria-label="Telemetría de inspección">
+    <div class="tel-cell">
+      <div class="tel-label">SITIOS</div>
+      <div id="statUrls" class="tel-val">0</div>
+    </div>
+    <div class="tel-cell">
+      <div class="tel-label">HEADERS</div>
+      <div id="statHeaders" class="tel-val">0</div>
+    </div>
+    <div class="tel-cell">
+      <div class="tel-label">COOKIES</div>
+      <div id="statCookies" class="tel-val">0</div>
+    </div>
+    <div class="tel-cell">
+      <div class="tel-label">ARCHIVOS</div>
+      <div id="statDownloads" class="tel-val">0</div>
+    </div>
+  </section>
 
-  <div class="footer">
-    <span>Contabilidad • emp_042</span>
-    <span>Equipo win_qro_01</span>
-  </div>
+  <section class="policies-panel">
+    <div class="section-hdr">POLÍTICAS ACTIVAS</div>
+    <div class="policy-row">
+      <span>Filtro Web IDN / Anti-Phishing (Wasm)</span>
+      <span class="mod-on">ACTIVO</span>
+    </div>
+    <div class="policy-row">
+      <span>Auditoría de Headers y Cookies HTTP</span>
+      <span class="mod-on">ACTIVO</span>
+    </div>
+    <div class="policy-row">
+      <span>Control de Descargas Ejecutables</span>
+      <span class="mod-on">ACTIVO</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="events-hdr">
+      <span>REGISTRO DE SEGURIDAD</span>
+      <span id="eventCount">0 EVENTOS</span>
+    </div>
+    <div id="events" class="event-table" role="log" aria-live="polite"></div>
+  </section>
+
+  <footer class="footer">
+    <span>USR: emp_042 (Contabilidad)</span>
+    <span>HOST: win_qro_01</span>
+  </footer>
 
   <script src="popup.js"></script>
 </body>

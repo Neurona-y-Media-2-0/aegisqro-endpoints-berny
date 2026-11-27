@@ -3,34 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sitio Web Engañoso Bloqueado — AegisQRO</title>
+  <title>AegisQRO — Filtro de Seguridad Web</title>
   <style>
-    :root {
-      --bg: #F5F5F7;
-      --card: rgba(255, 255, 255, 0.9);
-      --border: rgba(0, 0, 0, 0.08);
-      --text-primary: #1D1D1F;
-      --text-secondary: #6E6E73;
-      --accent-red: #FF3B30;
-      --accent-blue: #007AFF;
-      --surface-subtle: rgba(118, 118, 128, 0.09);
-      --shadow: 0 24px 60px rgba(0, 0, 0, 0.08);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #000000;
-        --card: rgba(28, 28, 30, 0.92);
-        --border: rgba(255, 255, 255, 0.12);
-        --text-primary: #F5F5F7;
-        --text-secondary: #98989D;
-        --accent-red: #FF453A;
-        --accent-blue: #0A84FF;
-        --surface-subtle: rgba(118, 118, 128, 0.2);
-        --shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
-      }
-    }
-
     * {
       box-sizing: border-box;
       -webkit-font-smoothing: antialiased;
@@ -39,182 +13,242 @@
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-      background: radial-gradient(circle at 50% 0%, rgba(255, 59, 48, 0.14), transparent 55%), var(--bg);
-      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #F4F5F6;
+      color: #1B242B;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Barra Superior Institucional */
+    .topbar {
+      background: #000000;
+      border-bottom: 3px solid #DA291C;
+      height: 48px;
+      padding: 0 28px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-
-    .sheet {
-      width: 100%;
-      max-width: 560px;
-      background: var(--card);
-      backdrop-filter: blur(28px);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 36px 32px 28px;
-      box-shadow: var(--shadow);
-      text-align: center;
-    }
-
-    .icon-wrap {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 18px;
-      border-radius: 18px;
-      background: rgba(255, 59, 48, 0.14);
-      color: var(--accent-red);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .eyebrow {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--accent-red);
-      margin-bottom: 6px;
-    }
-
-    h1 {
-      margin: 0 0 10px;
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      line-height: 1.2;
-    }
-
-    .lead {
-      margin: 0 auto 22px;
-      font-size: 14px;
-      line-height: 1.55;
-      color: var(--text-secondary);
-      max-width: 460px;
-    }
-
-    /* Domain Comparison Box */
-    .comparison {
-      background: var(--surface-subtle);
-      border-radius: 14px;
-      padding: 14px 16px;
-      text-align: left;
-      margin-bottom: 20px;
-    }
-
-    .comp-row {
-      display: flex;
       justify-content: space-between;
-      align-items: center;
-      padding: 7px 0;
-      font-size: 13px;
-      border-bottom: 1px solid var(--border);
-      gap: 12px;
-    }
-
-    .comp-row:last-child {
-      border-bottom: none;
-    }
-
-    .comp-label {
-      color: var(--text-secondary);
-      font-weight: 500;
       flex-shrink: 0;
     }
 
-    .comp-value {
-      font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      font-weight: 600;
-      word-break: break-all;
-      text-align: right;
-    }
-
-    .comp-value.danger {
-      color: var(--accent-red);
-    }
-
-    /* Actions */
-    .actions {
+    .brand {
       display: flex;
-      flex-direction: column;
+      align-items: center;
       gap: 10px;
     }
 
-    .btn-primary {
-      appearance: none;
-      border: none;
-      background: var(--accent-blue);
-      color: #FFFFFF;
+    .brand-name {
       font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #FFFFFF;
+    }
+
+    .brand-divider {
+      color: #54606B;
+      font-size: 13px;
+    }
+
+    .brand-module {
+      font-size: 12px;
       font-weight: 600;
-      padding: 12px 20px;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: transform 0.1s ease, opacity 0.15s ease;
+      letter-spacing: 0.04em;
+      color: #A0AAB2;
     }
 
-    .btn-primary:hover {
-      opacity: 0.92;
-    }
-
-    .btn-primary:active {
-      transform: scale(0.99);
-    }
-
-    .footnote {
-      margin-top: 16px;
+    .policy-tag {
+      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
       font-size: 11px;
-      color: var(--text-secondary);
+      color: #A0AAB2;
+      letter-spacing: 0.04em;
+    }
+
+    /* Contenedor Documental Centrado con Alineación Izquierda */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 680px;
+      background: #FFFFFF;
+      border: 1px solid #CCCFD1;
+      border-top: 4px solid #DA291C;
+      border-radius: 2px;
+      padding: 32px 36px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      text-align: left;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #DA291C;
+    }
+
+    h1 {
+      margin: 6px 0 10px;
+      font-size: 22px;
+      font-weight: 700;
+      color: #1B242B;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .lead {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #323E48;
+    }
+
+    /* Tabla Técnica Estructurada */
+    .tech-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #CCCFD1;
+      margin: 20px 0 24px;
+      font-size: 12.5px;
+    }
+
+    .tech-table tr {
+      border-bottom: 1px solid #E1E4E6;
+    }
+
+    .tech-table tr:last-child {
+      border-bottom: none;
+    }
+
+    .tech-table th {
+      width: 190px;
+      background: #F8F9FA;
+      color: #323E48;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-right: 1px solid #E1E4E6;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .tech-table td {
+      padding: 9px 12px;
+      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
+      color: #1B242B;
+      word-break: break-all;
+      vertical-align: top;
+    }
+
+    .val-danger {
+      color: #DA291C;
+      font-weight: 600;
+    }
+
+    /* Pie del Documento */
+    .panel-footer {
+      border-top: 1px solid #E1E4E6;
+      padding-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .endpoint-meta {
+      font-family: 'Consolas', 'SF Mono', ui-monospace, monospace;
+      font-size: 11.5px;
+      color: #54606B;
+    }
+
+    .btn-red {
+      appearance: none;
+      background: #DA291C;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 2px;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-red:hover {
+      background: #C6251B;
     }
   </style>
 </head>
 <body>
-  <main class="sheet" role="alertdialog" aria-labelledby="title" aria-describedby="desc">
-    <div class="icon-wrap" aria-hidden="true">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        <line x1="12" y1="8" x2="12" y2="12"/>
-        <line x1="12" y1="16" x2="12.01" y2="16"/>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="4" height="4" fill="#DA291C" />
+        <rect x="6" y="1" width="4" height="4" fill="#FFFFFF" />
+        <rect x="11" y="1" width="4" height="4" fill="#DA291C" />
+        <rect x="1" y="6" width="4" height="4" fill="#FFFFFF" />
+        <rect x="11" y="6" width="4" height="4" fill="#FFFFFF" />
+        <rect x="1" y="11" width="4" height="4" fill="#DA291C" />
+        <rect x="6" y="11" width="4" height="4" fill="#FFFFFF" />
+        <rect x="11" y="11" width="4" height="4" fill="#DA291C" />
       </svg>
+      <span class="brand-name">AEGISQRO</span>
+      <span class="brand-divider">|</span>
+      <span class="brand-module">FILTRO DE SEGURIDAD WEB</span>
     </div>
-    <div class="eyebrow">AegisQRO • Protección Zero-Trust</div>
-    <h1 id="title">Advertencia de Sitio Web Engañoso</h1>
-    <p id="desc" class="lead">
-      AegisQRO bloqueó el acceso porque este enlace utiliza letras de otro alfabeto (ataque homógrafo) para hacerse pasar por un portal legítimo y robar tus credenciales.
-    </p>
+    <span class="policy-tag">POLÍTICA ZERO-TRUST ENDPOINT</span>
+  </header>
 
-    <div class="comparison">
-      <div class="comp-row">
-        <span class="comp-label">Dirección mostrada</span>
-        <span id="orig" class="comp-value danger">-</span>
-      </div>
-      <div class="comp-row">
-        <span class="comp-label">Dirección real (Punycode)</span>
-        <span id="puny" class="comp-value">-</span>
-      </div>
-      <div class="comp-row">
-        <span class="comp-label">Alfabeto detectado</span>
-        <span id="script" class="comp-value">-</span>
-      </div>
-      <div class="comp-row">
-        <span class="comp-label">Nivel de similitud</span>
-        <span id="score" class="comp-value">-</span>
-      </div>
-    </div>
+  <main class="stage">
+    <section class="panel" role="alertdialog" aria-labelledby="title" aria-describedby="desc">
+      <div class="kicker">ACCESO RESTRINGIDO · AMENAZA IDN / PHISHING</div>
+      <h1 id="title">Página web bloqueada por suplantación de dominio</h1>
+      <p id="desc" class="lead">
+        El dominio solicitado emplea caracteres homógrafos de otro alfabeto para imitar un servicio corporativo o bancario legítimo. La solicitud fue detenida localmente antes de establecer conexión.
+      </p>
 
-    <div class="actions">
-      <button id="backBtn" class="btn-primary" type="button">Volver a un sitio seguro</button>
-    </div>
+      <table class="tech-table">
+        <tbody>
+          <tr>
+            <th scope="row">Categoría</th>
+            <td>Phishing / Suplantación Homógrafa (IDN)</td>
+          </tr>
+          <tr>
+            <th scope="row">URL solicitada</th>
+            <td><span id="orig" class="val-danger">-</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Punycode real</th>
+            <td><span id="puny">-</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Escritura detectada</th>
+            <td><span id="script">-</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Similitud léxica</th>
+            <td><span id="score">-</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Acción de política</th>
+            <td>BLOQUEADO · Telemetría enviada al SOC</td>
+          </tr>
+        </tbody>
+      </table>
 
-    <div class="footnote">
-      Incidente reportado automáticamente al centro de seguridad corporativo.
-    </div>
+      <div class="panel-footer">
+        <span class="endpoint-meta">Endpoint: win_qro_01 · Usuario: emp_042</span>
+        <button id="backBtn" type="button" class="btn-red">Volver a un sitio seguro</button>
+      </div>
+    </section>
   </main>
+
   <script src="blocked.js"></script>
 </body>
 </html>

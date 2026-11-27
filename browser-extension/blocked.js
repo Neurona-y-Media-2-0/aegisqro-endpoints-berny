@@ -1,9 +1,9 @@
 const params = new URLSearchParams(window.location.search);
 
 const SCRIPT_NAMES = {
-  Cyrillic: "Cirílico (Suplantación visual)",
-  Greek: "Griego (Suplantación visual)",
-  Mixed: "Alfabeto Mixto"
+  Cyrillic: "Cirílico (IDN Homograph)",
+  Greek: "Griego (IDN Homograph)",
+  Mixed: "Mixto"
 };
 
 const rawScore = Number(params.get("score") || 0);
