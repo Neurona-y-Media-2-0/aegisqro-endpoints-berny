@@ -1,5 +1,10 @@
-const DEFAULT_API_BASE = "http://127.0.0.1:8080/v1";
-const DEFAULT_API_KEY = "aegisqro-team-key";
+const API_ENDPOINTS = [
+  "http://54.146.211.248/v1",
+  "http://54.146.211.248:8080/v1",
+  "http://54.146.211.248:8000/v1",
+  "http://127.0.0.1:8080/v1"
+];
+const EMBEDDED_API_KEY = "aegis-qro-team-token-2026";
 const EMPLOYEE_ID = "emp_042";
 const DEVICE_ID = "win_qro_01";
 
@@ -133,34 +138,52 @@ function evaluateUrl(rawUrl) {
   }
 }
 
-async function sendTelemetry(event) {
-  const { apiBase, apiKey, recentEvents } = await chrome.storage.local.get({
-    apiBase: DEFAULT_API_BASE,
-    apiKey: DEFAULT_API_KEY,
-    recentEvents: []
+async function bumpStat(key) {
+  const { stats } = await chrome.storage.local.get({
+    stats: { urls: 0, headers: 0, cookies: 0, downloads: 0 }
   });
+  stats[key] = (stats[key] || 0) + 1;
+  await chrome.storage.local.set({ stats });
+}
 
+async function sendTelemetry(event) {
+  const { recentEvents } = await chrome.storage.local.get({ recentEvents: [] });
   const updated = [event, ...recentEvents].slice(0, 20);
   await chrome.storage.local.set({ recentEvents: updated });
 
-  try {
-    await fetch(`${apiBase}/telemetry/browser`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-Key": apiKey
-      },
-      body: JSON.stringify(event)
-    });
-  } catch (_) {
-    // Backend may be offline during local/demo runs
+  for (const base of API_ENDPOINTS) {
+    try {
+      const resp = await fetch(`${base}/telemetry/browser`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": EMBEDDED_API_KEY
+        },
+        body: JSON.stringify(event)
+      });
+      if (resp.ok) {
+        await chrome.storage.local.set({
+          connectionStatus: "online",
+          activeEndpoint: base
+        });
+        return;
+      }
+    } catch (_) {
+      // Try next endpoint
+    }
   }
+
+  await chrome.storage.local.set({
+    connectionStatus: "offline",
+    activeEndpoint: API_ENDPOINTS[0]
+  });
 }
 
 chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   if (details.frameId !== 0) return;
   if (!details.url.startsWith("http://") && !details.url.startsWith("https://")) return;
 
+  await bumpStat("urls");
   const event = evaluateUrl(details.url);
   if (event.event_type === "HOMOGRAPH_BLOCKED") {
     const blockedUrl = chrome.runtime.getURL("blocked.html") +
@@ -173,10 +196,66 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   }
 });
 
+chrome.webRequest.onHeadersReceived.addListener(
+  async (details) => {
+    if (details.type !== "main_frame" || !details.responseHeaders) return;
+    await bumpStat("headers");
+    const setCookies = details.responseHeaders.filter(
+      (h) => h.name.toLowerCase() === "set-cookie"
+    );
+    const insecure = setCookies.some((h) => {
+      const val = (h.value || "").toLowerCase();
+      return (val.includes("session") || val.includes("auth") || val.includes("token")) &&
+        (!val.includes("httponly") || !val.includes("secure"));
+    });
+    if (insecure) {
+      await sendTelemetry({
+        employee_id: EMPLOYEE_ID,
+        device_id: DEVICE_ID,
+        timestamp: new Date().toISOString(),
+        event_type: "INSECURE_HEADER_DETECTED",
+        details: {
+          original_url: details.url,
+          punycode_url: details.url,
+          detected_script: "HTTP",
+          similarity_score: 0.85,
+          action_taken: "FLAGGED"
+        }
+      });
+    }
+  },
+  { urls: ["<all_urls>"] },
+  ["responseHeaders"]
+);
+
+chrome.cookies.onChanged.addListener(async (changeInfo) => {
+  if (changeInfo.removed) return;
+  const c = changeInfo.cookie;
+  const name = (c.name || "").toLowerCase();
+  if ((name.includes("session") || name.includes("auth") || name.includes("token")) && (!c.httpOnly || !c.secure)) {
+    await bumpStat("cookies");
+    await sendTelemetry({
+      employee_id: EMPLOYEE_ID,
+      device_id: DEVICE_ID,
+      timestamp: new Date().toISOString(),
+      event_type: "INSECURE_COOKIE_DETECTED",
+      details: {
+        original_url: `https://${c.domain}${c.path}`,
+        punycode_url: `https://${c.domain}${c.path}`,
+        detected_script: "Cookie",
+        similarity_score: 0.8,
+        action_taken: "FLAGGED"
+      }
+    });
+  }
+});
+
 chrome.downloads.onCreated.addListener(async (downloadItem) => {
   const target = (downloadItem.filename || downloadItem.url || "").toLowerCase();
   const matchedExt = DANGEROUS_EXTENSIONS.find((ext) => target.endsWith(ext));
   if (!matchedExt) return;
+
+  await bumpStat("downloads");
 
   try {
     await chrome.downloads.cancel(downloadItem.id);

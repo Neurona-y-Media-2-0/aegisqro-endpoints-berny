@@ -5,6 +5,8 @@
   "description": "Detección de dominios homógrafos (Wasm) y bloqueo de descargas peligrosas para AegisQRO.",
   "permissions": [
     "webNavigation",
+    "webRequest",
+    "cookies",
     "downloads",
     "storage",
     "tabs"
