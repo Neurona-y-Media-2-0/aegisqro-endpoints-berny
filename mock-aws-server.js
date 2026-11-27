@@ -60,7 +60,7 @@ const server = http.createServer(async (req, res) => {
       version: 1,
       trusted_download_hosts: ['aegisqro.internal'],
       protected_domains: ['apple-support.com', 'sat.gob.mx', 'bbva.mx', 'banorte.com', 'aegisqro.internal'],
-      dangerous_extensions: ['.exe', '.msi', '.bat', '.cmd', '.ps1', '.vbs', '.wsf', '.js', '.jse', '.hta', '.scr', '.pif', '.reg', '.iso', '.img', '.vhd', '.lnk', '.jar', '.zip']
+      dangerous_extensions: ['.exe', '.com', '.msi', '.bat', '.cmd', '.ps1', '.vbs', '.wsf', '.js', '.jse', '.hta', '.scr', '.pif', '.reg', '.iso', '.img', '.vhd', '.lnk', '.jar', '.apk', '.zip', '.rar', '.7z']
     }));
   }
 

@@ -96,11 +96,14 @@ function getAlertImageData() {
   return cachedAlertImageData;
 }
 
-let DANGEROUS_EXTENSIONS = [
-  ".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".wsf", ".js", ".jse",
-  ".hta", ".scr", ".pif", ".reg", ".iso", ".img", ".vhd", ".lnk", ".jar", ".zip"
+const DEFAULT_DANGEROUS_EXTENSIONS = [
+  ".exe", ".com", ".msi", ".msp", ".bat", ".cmd", ".ps1", ".vbs", ".vbe",
+  ".wsf", ".wsh", ".js", ".jse", ".hta", ".scr", ".pif", ".cpl", ".reg",
+  ".iso", ".img", ".vhd", ".vhdx", ".lnk", ".jar", ".apk", ".dll", ".sys",
+  ".zip", ".rar", ".7z", ".tar", ".gz", ".cab", ".dmg", ".pkg", ".sh"
 ];
-const DOUBLE_EXT_RE = /\.(pdf|xml|doc|docx|xls|xlsx|jpg|png|txt)\.(exe|scr|bat|cmd|ps1|vbs|js|hta|lnk|msi|iso|zip)$/i;
+let DANGEROUS_EXTENSIONS = [...DEFAULT_DANGEROUS_EXTENSIONS];
+const DOUBLE_EXT_RE = /(\.(pdf|xml|csv|doc|docx|xls|xlsx|jpg|jpeg|png|txt)\.(exe|com|scr|bat|cmd|ps1|vbs|js|hta|lnk|msi|iso|zip|rar|7z)$|\.(exe|com|scr|bat|cmd|ps1|vbs|hta|msi)\.txt$)/i;
 
 let PROTECTED_DOMAINS = [
   "apple-support.com",
@@ -388,11 +391,78 @@ chrome.tabs.onRemoved?.addListener((tabId) => {
   syncExtensionIcon();
 });
 
-async function sendTelemetry(event) {
-  const { recentEvents } = await chrome.storage.local.get({ recentEvents: [] });
-  const updated = [event, ...recentEvents].slice(0, 30);
-  await chrome.storage.local.set({ recentEvents: updated });
+// Clasificación fija por tipo de evento: el servidor la usa para priorizar y agrupar sin adivinar.
+const EVENT_META = {
+  HOMOGRAPH_BLOCKED: { severity: "high", rule: "idn_homograph" },
+  URL_SPOOFING_BLOCKED: { severity: "high", rule: "userinfo_in_url" },
+  SUBDOMAIN_SPOOFING_BLOCKED: { severity: "high", rule: "brand_in_subdomain" },
+  DATA_URI_PHISHING_BLOCKED: { severity: "high", rule: "data_uri_form" },
+  DANGEROUS_DOWNLOAD_BLOCKED: { severity: "high", rule: "executable_download" },
+  CLIPBOARD_HIJACK_BLOCKED: { severity: "critical", rule: "clickfix_command" },
+  CREDENTIAL_EXPOSURE_BLOCKED: { severity: "high", rule: "password_exposure" },
+  INSECURE_COOKIE_DETECTED: { severity: "low", rule: "session_cookie_flags" },
+  INSECURE_HEADER_DETECTED: { severity: "low", rule: "session_header_flags" },
+  DOWNLOAD_ALLOWED_TRUSTED: { severity: "info", rule: "trusted_origin_download" },
+  HEARTBEAT: { severity: "info", rule: "heartbeat" }
+};
 
+// Privacidad: la query y el hash pueden traer tokens, y un data: URI puede traer el formulario completo.
+function stripUrl(raw) {
+  if (!raw) return "";
+  if (raw.toLowerCase().startsWith("data:")) return "data:text/html";
+  return raw.split(/[?#]/)[0];
+}
+
+function hostOf(raw) {
+  try {
+    return new URL(raw).hostname;
+  } catch (_) {
+    return "";
+  }
+}
+
+async function getSessionId() {
+  const area = chrome.storage.session || chrome.storage.local;
+  const { sessionId } = await area.get({ sessionId: null });
+  if (sessionId) return sessionId;
+  const id = crypto.randomUUID();
+  await area.set({ sessionId: id });
+  return id;
+}
+
+async function getInstallId() {
+  const { installId } = await chrome.storage.local.get({ installId: null });
+  if (installId) return installId;
+  const id = crypto.randomUUID();
+  await chrome.storage.local.set({ installId: id });
+  return id;
+}
+
+// Campos extra solo se AGREGAN al contrato original; el servidor debe ignorar los que no conozca.
+async function buildEnvelope(event) {
+  const meta = EVENT_META[event.event_type] || { severity: "medium", rule: "unknown" };
+  const { policy } = await chrome.storage.local.get({ policy: null });
+  const d = event.details || {};
+  return {
+    ...event,
+    event_id: crypto.randomUUID(),
+    session_id: await getSessionId(),
+    install_id: await getInstallId(),
+    extension_version: chrome.runtime.getManifest().version,
+    policy_version: policy && policy.version ? policy.version : 0,
+    utc_offset_min: -new Date().getTimezoneOffset(),
+    severity: meta.severity,
+    rule: meta.rule,
+    details: {
+      ...d,
+      original_url: stripUrl(d.original_url),
+      punycode_url: stripUrl(d.punycode_url),
+      host: hostOf(d.punycode_url || d.original_url)
+    }
+  };
+}
+
+async function postEvent(ev) {
   for (const base of API_ENDPOINTS) {
     try {
       const resp = await fetch(`${base}/telemetry/browser`, {
@@ -401,18 +471,45 @@ async function sendTelemetry(event) {
           "Content-Type": "application/json",
           "X-API-Key": EMBEDDED_API_KEY
         },
-        body: JSON.stringify(event)
+        body: JSON.stringify(ev)
       });
-      if (resp.ok) {
-        await chrome.storage.local.set({ connectionStatus: "online" });
-        return;
-      }
+      if (resp.ok) return true;
     } catch (_) {
       // Try next endpoint
     }
   }
+  return false;
+}
 
-  await chrome.storage.local.set({ connectionStatus: "offline" });
+async function flushPending() {
+  const { pendingEvents } = await chrome.storage.local.get({ pendingEvents: [] });
+  const left = [];
+  let failed = false;
+  for (const ev of pendingEvents) {
+    if (failed || !(await postEvent(ev))) {
+      failed = true;
+      left.push(ev);
+    }
+  }
+  if (left.length !== pendingEvents.length) await chrome.storage.local.set({ pendingEvents: left });
+}
+
+// shortcut: leer-modificar-escribir sin lock; con ráfagas simultáneas offline podría perderse algún evento de la cola.
+async function sendTelemetry(event) {
+  const out = await buildEnvelope(event);
+  const { recentEvents, pendingEvents } = await chrome.storage.local.get({ recentEvents: [], pendingEvents: [] });
+  await chrome.storage.local.set({ recentEvents: [out, ...recentEvents].slice(0, 30) });
+
+  if (await postEvent(out)) {
+    await chrome.storage.local.set({ connectionStatus: "online" });
+    if (pendingEvents.length) await flushPending();
+  } else {
+    // Sin servidor: se guarda y se reenvía en el siguiente envío exitoso (event_id evita duplicados).
+    await chrome.storage.local.set({
+      connectionStatus: "offline",
+      pendingEvents: [...pendingEvents, out].slice(-200)
+    });
+  }
 }
 
 async function triggerUserAlarm({ title, message, eventType, target, notifyTab }) {
@@ -541,7 +638,8 @@ chrome.webRequest.onHeadersReceived.addListener(
           punycode_url: details.url,
           detected_script: "HTTP",
           similarity_score: 0.85,
-          action_taken: "FLAGGED"
+          action_taken: "FLAGGED",
+          indicator: "set_cookie_missing_httponly_or_secure"
         }
       });
     }
@@ -566,7 +664,8 @@ chrome.cookies.onChanged.addListener(async (changeInfo) => {
         punycode_url: `https://${c.domain}${c.path}`,
         detected_script: "Cookie",
         similarity_score: 0.8,
-        action_taken: "FLAGGED"
+        action_taken: "FLAGGED",
+        indicator: [!c.httpOnly && "no_httponly", !c.secure && "no_secure", c.sameSite === "no_restriction" && "samesite_none"].filter(Boolean).join(",")
       }
     });
   }
@@ -594,9 +693,101 @@ function isTrustedDownloadSource(item) {
   return !item.finalUrl || isTrustedHost(item.finalUrl);
 }
 
+const blockedDownloadIds = new Set();
+const recentBlockedUrls = new Map();
+
+function markRecentBlockedUrl(urlKey) {
+  const now = Date.now();
+  for (const [k, ts] of recentBlockedUrls) {
+    if (now - ts > 3000) recentBlockedUrls.delete(k);
+  }
+  if (recentBlockedUrls.has(urlKey)) return false;
+  recentBlockedUrls.set(urlKey, now);
+  return true;
+}
+
+function extractDownloadFileInfo(filename, rawUrl) {
+  let fileNameOnly = "";
+  if (filename) {
+    fileNameOnly = filename.split(/[\\/]/).pop() || "";
+  }
+  if (!fileNameOnly && rawUrl) {
+    try {
+      const u = new URL(rawUrl);
+      const lastSeg = u.pathname.split("/").filter(Boolean).pop() || "";
+      try { fileNameOnly = decodeURIComponent(lastSeg); } catch (_) { fileNameOnly = lastSeg; }
+    } catch (_) {
+      fileNameOnly = rawUrl.split(/[?#]/)[0].split(/[\\/]/).pop() || "";
+    }
+  }
+  fileNameOnly = fileNameOnly.trim() || "archivo";
+  const extMatch = fileNameOnly.match(/(\.[a-z0-9]{1,10})$/i);
+  const ext = extMatch ? extMatch[1].toLowerCase() : "";
+  const isDoubleExt = DOUBLE_EXT_RE.test(fileNameOnly);
+  return { fileNameOnly, ext, isDoubleExt };
+}
+
+function isDangerousFileInfo(info) {
+  if (!info || !info.fileNameOnly) return false;
+  if (info.isDoubleExt) return true;
+  const lower = info.fileNameOnly.toLowerCase();
+  return DANGEROUS_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
+function buildDownloadBlockedEvent(rawUrl, info, mime, referrer, scriptOverride) {
+  return {
+    employee_id: EMPLOYEE_ID,
+    device_id: DEVICE_ID,
+    timestamp: new Date().toISOString(),
+    event_type: "DANGEROUS_DOWNLOAD_BLOCKED",
+    details: {
+      original_url: rawUrl || info.fileNameOnly,
+      punycode_url: rawUrl || info.fileNameOnly,
+      detected_script: scriptOverride || (info.isDoubleExt ? "DoubleExtension" : "Executable"),
+      similarity_score: 1.0,
+      action_taken: "BLOCKED",
+      file: {
+        name: info.fileNameOnly,
+        ext: info.ext,
+        double_extension: info.isDoubleExt,
+        mime: mime || "",
+        referrer_host: hostOf(referrer || "")
+      }
+    }
+  };
+}
+
+async function blockUntrustedDownload(downloadItem, info) {
+  const rawUrl = downloadItem.finalUrl || downloadItem.url || "";
+  if (rawUrl.startsWith("chrome-extension://")) return;
+  if (blockedDownloadIds.has(downloadItem.id)) return;
+  blockedDownloadIds.add(downloadItem.id);
+
+  try { await chrome.downloads.cancel(downloadItem.id); } catch (_) {}
+  try { await chrome.downloads.erase({ id: downloadItem.id }); } catch (_) {}
+
+  const key = stripUrl(rawUrl) || `id:${downloadItem.id}`;
+  if (!markRecentBlockedUrl(key)) return;
+
+  const msg = info.isDoubleExt
+    ? `Se canceló el archivo "${info.fileNameOnly}" porque oculta un programa peligroso con doble extensión.`
+    : `Se canceló la descarga de "${info.fileNameOnly}" porque puede contener software malicioso.`;
+
+  const event = buildDownloadBlockedEvent(rawUrl, info, downloadItem.mime, downloadItem.referrer);
+  await sendTelemetry(event);
+  await triggerUserAlarm({
+    title: "Archivo peligroso cancelado",
+    message: msg,
+    eventType: event.event_type,
+    target: info.fileNameOnly,
+    notifyTab: true
+  });
+}
+
 chrome.downloads.onCreated.addListener(async (downloadItem) => {
   if (isTrustedDownloadSource(downloadItem)) {
     // Auditoría silenciosa al SOC; no se cancela ni se alarma al usuario.
+    const info = extractDownloadFileInfo(downloadItem.filename, downloadItem.url);
     await sendTelemetry({
       employee_id: EMPLOYEE_ID,
       device_id: DEVICE_ID,
@@ -607,49 +798,34 @@ chrome.downloads.onCreated.addListener(async (downloadItem) => {
         punycode_url: downloadItem.url,
         detected_script: "TrustedOrigin",
         similarity_score: 0,
-        action_taken: "ALLOWED"
+        action_taken: "ALLOWED",
+        file: {
+          name: info.fileNameOnly,
+          mime: downloadItem.mime || "",
+          referrer_host: hostOf(downloadItem.referrer || "")
+        }
       }
     });
     return;
   }
 
-  const rawName = downloadItem.filename || downloadItem.url || "";
-  const cleanName = rawName.split("?")[0].split("#")[0].toLowerCase();
-  const matchedExt = DANGEROUS_EXTENSIONS.find((ext) => cleanName.endsWith(ext));
-  const isDoubleExt = DOUBLE_EXT_RE.test(cleanName);
-  if (!matchedExt && !isDoubleExt) return;
+  const info = extractDownloadFileInfo(downloadItem.filename, downloadItem.finalUrl || downloadItem.url);
+  if (isDangerousFileInfo(info)) {
+    await blockUntrustedDownload(downloadItem, info);
+  }
+});
 
+chrome.downloads.onChanged.addListener(async (delta) => {
+  if (blockedDownloadIds.has(delta.id)) return;
+  if (!delta.url && !delta.filename) return;
   try {
-    await chrome.downloads.cancel(downloadItem.id);
-  } catch (_) {}
-
-  const fileNameOnly = cleanName.split(/[\\/]/).pop() || cleanName;
-  const msg = isDoubleExt
-    ? `Se canceló el archivo "${fileNameOnly}" porque oculta un programa peligroso con doble extensión.`
-    : `Se canceló la descarga de "${fileNameOnly}" porque puede contener software malicioso.`;
-
-  const event = {
-    employee_id: EMPLOYEE_ID,
-    device_id: DEVICE_ID,
-    timestamp: new Date().toISOString(),
-    event_type: "DANGEROUS_DOWNLOAD_BLOCKED",
-    details: {
-      original_url: downloadItem.url || rawName,
-      punycode_url: downloadItem.url || rawName,
-      detected_script: isDoubleExt ? "DoubleExtension" : "Executable",
-      similarity_score: 1.0,
-      action_taken: "BLOCKED"
+    const [item] = await chrome.downloads.search({ id: delta.id });
+    if (!item || isTrustedDownloadSource(item)) return;
+    const info = extractDownloadFileInfo(item.filename, item.finalUrl || item.url);
+    if (isDangerousFileInfo(info)) {
+      await blockUntrustedDownload(item, info);
     }
-  };
-
-  await sendTelemetry(event);
-  await triggerUserAlarm({
-    title: "Archivo peligroso cancelado",
-    message: msg,
-    eventType: event.event_type,
-    target: fileNameOnly,
-    notifyTab: true
-  });
+  } catch (_) {}
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -669,7 +845,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         punycode_url: msg.url || "",
         detected_script: msg.scriptLabel || "DOM",
         similarity_score: 0.95,
-        action_taken: "BLOCKED"
+        action_taken: "BLOCKED",
+        indicator: msg.indicator || "",
+        page_host: hostOf(sender?.tab?.url || "")
       }
     };
     sendTelemetry(event);
@@ -691,6 +869,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         message: friendlyReason,
         eventType: event.event_type,
         target: event.details.original_url,
+        notifyTab: false
+      });
+    }
+  } else if (msg.type === "AEGIS_EICAR_BLOCKED" && sender?.tab?.id) {
+    const pageUrl = msg.url || sender.tab.url || "";
+    if (!isTrustedHost(pageUrl)) {
+      const info = extractDownloadFileInfo("", pageUrl);
+      const friendlyReason = "Se bloqueó un archivo de prueba antimalware (EICAR).";
+      const event = buildDownloadBlockedEvent(pageUrl, info, "text/plain", "", "EICAR");
+      redirectTabToBlocked(sender.tab.id, event, friendlyReason);
+      sendTelemetry(event);
+      triggerUserAlarm({
+        title: "Archivo peligroso bloqueado",
+        message: friendlyReason,
+        eventType: event.event_type,
+        target: info.fileNameOnly,
         notifyTab: false
       });
     }
@@ -762,7 +956,12 @@ function applyPolicy(policy) {
   if (!trusted && !protectedList && !extensions) return false;
   if (trusted) TRUSTED_DOWNLOAD_HOSTS = trusted;
   if (protectedList) PROTECTED_DOMAINS = protectedList;
-  if (extensions) DANGEROUS_EXTENSIONS = extensions;
+  if (extensions) {
+    // shortcut: conservar nuevas extensiones base frente a policy v1 inicial; en v2+ manda la lista exacta de TI.
+    DANGEROUS_EXTENSIONS = (policy.version || 0) <= 1
+      ? Array.from(new Set([...DEFAULT_DANGEROUS_EXTENSIONS, ...extensions]))
+      : extensions;
+  }
   pushDomainsToWasm();
   return true;
 }
@@ -794,9 +993,37 @@ async function loadCachedPolicy() {
   await refreshPolicy(false);
 }
 
+// Latido: el servidor sabe que el equipo sigue protegido, con qué versión y política. Si deja de llegar,
+// la extensión fue desactivada o quitada.
+async function sendHeartbeat() {
+  const { alertLog, pendingEvents, policyFetchedAt } = await chrome.storage.local.get({
+    alertLog: [],
+    pendingEvents: [],
+    policyFetchedAt: 0
+  });
+  await sendTelemetry({
+    employee_id: EMPLOYEE_ID,
+    device_id: DEVICE_ID,
+    timestamp: new Date().toISOString(),
+    event_type: "HEARTBEAT",
+    details: {
+      original_url: "",
+      punycode_url: "",
+      detected_script: "N/A",
+      similarity_score: 0,
+      action_taken: "NONE",
+      alerts_in_log: alertLog.length,
+      unread_alerts: alertLog.filter((a) => a.unread).length,
+      pending_events: pendingEvents.length,
+      policy_age_min: policyFetchedAt ? Math.round((Date.now() - policyFetchedAt) / 60000) : -1
+    }
+  });
+}
+
 loadCachedPolicy();
 chrome.alarms.create("aegis-policy", { periodInMinutes: 15 });
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === "aegis-policy") refreshPolicy(true);
+  if (alarm.name === "aegis-policy") refreshPolicy(true).finally(sendHeartbeat);
 });
-chrome.runtime.onInstalled?.addListener(() => { refreshPolicy(true); });
+chrome.runtime.onInstalled?.addListener(() => { refreshPolicy(true).finally(sendHeartbeat); });
+chrome.runtime.onStartup?.addListener(() => { sendHeartbeat(); });

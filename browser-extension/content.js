@@ -175,7 +175,7 @@
     if (alarmHost._msgEl) alarmHost._msgEl.textContent = message;
   }
 
-  function reportContentThreat(eventType, detailUrl, scriptLabel, friendlyTitle, friendlyMessage) {
+  function reportContentThreat(eventType, detailUrl, scriptLabel, friendlyTitle, friendlyMessage, indicator) {
     showInPageAlarm(friendlyTitle, friendlyMessage);
     try {
       chrome.runtime?.sendMessage?.({
@@ -183,6 +183,7 @@
         eventType,
         url: detailUrl || window.location.href,
         scriptLabel,
+        indicator,
         friendlyTitle,
         friendlyMessage
       });
@@ -311,7 +312,22 @@
     true
   );
 
-  // 3. Receptor de alarmas desde background.js
+  // 3. Detección de firma EICAR en archivos de texto plano abiertos inline
+  function checkEicarPlainText() {
+    if (document.contentType !== "text/plain") return;
+    const bodyText = (document.body && document.body.textContent) || "";
+    if (bodyText.includes("EICAR-STANDARD-ANTIVIRUS-TEST-FILE")) {
+      chrome.runtime?.sendMessage?.({ type: "AEGIS_EICAR_BLOCKED", url: window.location.href });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", checkEicarPlainText, { once: true });
+  } else {
+    checkEicarPlainText();
+  }
+
+  // 4. Receptor de alarmas desde background.js
   chrome.runtime?.onMessage?.addListener((msg) => {
     if (msg && msg.type === "AEGIS_SHOW_ALARM") {
       showInPageAlarm(
