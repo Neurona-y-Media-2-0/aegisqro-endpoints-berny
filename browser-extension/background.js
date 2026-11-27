@@ -224,11 +224,67 @@ function analyzeUrlFallback(rawUrl) {
   };
 }
 
-function evaluateUrl(rawUrl) {
+// Chrome entrega las URLs de navegación ya en ASCII (punycode: xn--...). Hay que decodificarlas
+// a Unicode antes del análisis, o el motor nunca ve las letras cirílicas/griegas.
+const PUNY = { base: 36, tMin: 1, tMax: 26, skew: 38, damp: 700 };
+
+function punyAdapt(delta, numPoints, first) {
+  let k = 0;
+  delta = first ? Math.floor(delta / PUNY.damp) : delta >> 1;
+  delta += Math.floor(delta / numPoints);
+  for (; delta > (((PUNY.base - PUNY.tMin) * PUNY.tMax) >> 1); k += PUNY.base) {
+    delta = Math.floor(delta / (PUNY.base - PUNY.tMin));
+  }
+  return Math.floor(k + ((PUNY.base + 1) * delta) / (delta + PUNY.skew));
+}
+
+function punycodeDecode(input) {
+  const output = [];
+  let n = 128;
+  let i = 0;
+  let bias = 72;
+  let basic = input.lastIndexOf("-");
+  if (basic < 0) basic = 0;
+  for (let j = 0; j < basic; j++) output.push(input.charCodeAt(j));
+  for (let index = basic > 0 ? basic + 1 : 0; index < input.length;) {
+    const oldi = i;
+    let w = 1;
+    for (let k = PUNY.base; ; k += PUNY.base) {
+      const cp = input.charCodeAt(index++);
+      const digit = cp - 48 < 10 ? cp - 22 : cp - 65 < 26 ? cp - 65 : cp - 97 < 26 ? cp - 97 : PUNY.base;
+      i += digit * w;
+      const t = k <= bias ? PUNY.tMin : k >= bias + PUNY.tMax ? PUNY.tMax : k - bias;
+      if (digit < t) break;
+      w *= PUNY.base - t;
+    }
+    const out = output.length + 1;
+    bias = punyAdapt(i - oldi, out, oldi === 0);
+    n += Math.floor(i / out);
+    i %= out;
+    output.splice(i++, 0, n);
+  }
+  return String.fromCodePoint(...output);
+}
+
+function toUnicodeUrl(rawUrl) {
   try {
-    return analyzeWithWasm(rawUrl) || analyzeUrlFallback(rawUrl);
+    const u = new URL(rawUrl);
+    const host = u.hostname
+      .split(".")
+      .map((label) => (label.startsWith("xn--") ? punycodeDecode(label.slice(4)) : label))
+      .join(".");
+    return `${u.protocol}//${host}${u.port ? ":" + u.port : ""}${u.pathname}${u.search}${u.hash}`;
   } catch (_) {
-    return analyzeUrlFallback(rawUrl);
+    return rawUrl;
+  }
+}
+
+function evaluateUrl(rawUrl) {
+  const unicodeUrl = toUnicodeUrl(rawUrl);
+  try {
+    return analyzeWithWasm(unicodeUrl) || analyzeUrlFallback(unicodeUrl);
+  } catch (_) {
+    return analyzeUrlFallback(unicodeUrl);
   }
 }
 
