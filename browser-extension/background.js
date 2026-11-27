@@ -571,7 +571,47 @@ chrome.cookies.onChanged.addListener(async (changeInfo) => {
   }
 });
 
+// Orígenes internos de confianza para descargas de herramientas corporativas.
+// No es un bypass: el usuario no puede editar ni saltarse esta lista, la define TI en el código de la
+// extensión. Debe ser HTTPS y el host exacto (o subdominio) tras la redirección; los demás siguen bloqueados.
+// shortcut: lista fija en código; cuando el servidor SOC exponga una política, cargarla desde ahí.
+const TRUSTED_DOWNLOAD_HOSTS = ["aegisqro.internal"];
+
+function isTrustedHost(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== "https:") return false;
+    return TRUSTED_DOWNLOAD_HOSTS.some((h) => u.hostname === h || u.hostname.endsWith(`.${h}`));
+  } catch (_) {
+    return false;
+  }
+}
+
+function isTrustedDownloadSource(item) {
+  if (!isTrustedHost(item.url || "")) return false;
+  // Si hubo redirección, el destino final también debe ser interno.
+  return !item.finalUrl || isTrustedHost(item.finalUrl);
+}
+
 chrome.downloads.onCreated.addListener(async (downloadItem) => {
+  if (isTrustedDownloadSource(downloadItem)) {
+    // Auditoría silenciosa al SOC; no se cancela ni se alarma al usuario.
+    await sendTelemetry({
+      employee_id: EMPLOYEE_ID,
+      device_id: DEVICE_ID,
+      timestamp: new Date().toISOString(),
+      event_type: "DOWNLOAD_ALLOWED_TRUSTED",
+      details: {
+        original_url: downloadItem.url,
+        punycode_url: downloadItem.url,
+        detected_script: "TrustedOrigin",
+        similarity_score: 0,
+        action_taken: "ALLOWED"
+      }
+    });
+    return;
+  }
+
   const rawName = downloadItem.filename || downloadItem.url || "";
   const cleanName = rawName.split("?")[0].split("#")[0].toLowerCase();
   const matchedExt = DANGEROUS_EXTENSIONS.find((ext) => cleanName.endsWith(ext));
