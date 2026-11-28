@@ -44,9 +44,11 @@
       letter-spacing: 0.02em;
     }
     .topbar.danger .status-pill { background: #FFF2F1; color: #FF3B30; }
+    .topbar.locked .status-pill { background: #FFF6E5; color: #B25000; }
 
     .dot { width: 7px; height: 7px; border-radius: 50%; background: #28CD41; display: inline-block; }
     .dot.alert { background: #FF3B30; }
+    .dot.locked { background: #FF9F0A; }
 
     .headline { margin: 14px 0 2px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
     .subline { margin: 0; font-size: 12px; color: #6E6E73; }
@@ -71,6 +73,106 @@
     .btn-ack:active { transform: scale(0.985); }
 
     .content { padding: 16px 20px 18px; }
+
+    .login-card {
+      background: #FFFFFF;
+      border: 1px solid #E8E8ED;
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #3A3A3C;
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid #D1D1D6;
+      font-size: 12px;
+      color: #1D1D1F;
+      background: #FAFAFC;
+      outline: none;
+    }
+    .field input:focus {
+      border-color: #0071E3;
+      background: #FFFFFF;
+    }
+    .btn-login {
+      width: 100%;
+      appearance: none;
+      background: #0071E3;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .btn-login:hover { background: #0077ED; }
+    .login-err {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #FFF2F1;
+      border: 1px solid rgba(255, 59, 48, 0.25);
+      color: #FF3B30;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .session-bar {
+      background: #FFFFFF;
+      border: 1px solid #E8E8ED;
+      border-radius: 14px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .session-meta { min-width: 0; }
+    .session-user {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #1D1D1F;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .session-tok {
+      font-family: 'SF Mono', 'Consolas', ui-monospace, monospace;
+      font-size: 10px;
+      color: #1E8E3E;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-logout {
+      appearance: none;
+      background: #F2F2F7;
+      color: #3A3A3C;
+      border: 1px solid #E5E5EA;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .btn-logout:hover {
+      background: #FFF2F1;
+      color: #FF3B30;
+      border-color: rgba(255, 59, 48, 0.25);
+    }
 
     .modules { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
@@ -159,60 +261,93 @@
   </style>
 </head>
 <body>
-  <header id="topbar" class="topbar">
+  <header id="topbar" class="topbar locked">
     <div class="topbar-row">
       <div class="brand">
         <img id="headerShield" src="icon-safe-32.png" width="22" height="22" alt="" />
         <span class="brand-name">AegisQRO</span>
       </div>
       <div class="status-pill" role="status">
-        <span id="connDot" class="dot"></span>
-        <span id="connText">ENTORNO SEGURO</span>
+        <span id="connDot" class="dot locked"></span>
+        <span id="connText">SESION REQUERIDA</span>
       </div>
     </div>
-    <h1 id="statusTitle" class="headline">Entorno seguro</h1>
+    <h1 id="statusTitle" class="headline">Iniciar sesion empresarial</h1>
     <p id="statusDesc" class="subline">
-      Tu navegador está protegido. El escudo cambiará a rojo si detectamos algún peligro.
+      Ingresa tu cuenta empresarial y tu contrasena o el token asignado para activar la proteccion.
     </p>
     <div id="statusIcon" hidden></div>
     <button id="ackAlertsBtn" class="btn-ack" type="button">Marcar como revisado</button>
   </header>
 
   <main class="content">
-    <section id="statusCard" class="modules" aria-label="Módulos de protección">
-      <div class="module">
-        <div class="module-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-        </div>
-        <div><div class="module-title">Sitios y enlaces</div><div class="module-state">Activo</div></div>
+    <section id="loginView" class="login-card">
+      <div class="field">
+        <label for="loginAccount">Cuenta / Correo Empresarial</label>
+        <input id="loginAccount" type="text" placeholder="Ej. bloque@empresa.com" />
       </div>
-      <div class="module">
-        <div class="module-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
-        </div>
-        <div><div class="module-title">Descargas</div><div class="module-state">Activo</div></div>
+      <div class="field">
+        <label for="loginPassword">Contrasena de la Cuenta</label>
+        <input id="loginPassword" type="password" placeholder="Tu contrasena" />
       </div>
-      <div class="module">
-        <div class="module-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-        </div>
-        <div><div class="module-title">Contraseñas</div><div class="module-state">Activo</div></div>
+      <div class="field">
+        <label for="loginToken">Token de Licencia (aegis_tok_... / aegis_lic_...)</label>
+        <input id="loginToken" type="text" placeholder="Opcional si entras con correo y contrasena" />
       </div>
-      <div class="module">
-        <div class="module-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>
-        </div>
-        <div><div class="module-title">Portapapeles</div><div class="module-state">Activo</div></div>
+      <div class="field">
+        <label for="loginGroup">Grupo / Departamento</label>
+        <input id="loginGroup" type="text" placeholder="Ej. Contabilidad, TI" value="Contabilidad" />
       </div>
+      <button id="loginBtn" class="btn-login" type="button">
+        Validar Token y Activar Extension
+      </button>
+      <div id="loginError" class="login-err"></div>
     </section>
 
-    <section class="log-section">
-      <div class="log-hdr">
-        <span class="log-title">Historial de alertas (<span id="logCount">0</span>)</span>
-        <button id="clearLogBtn" class="btn-link" type="button">Vaciar historial</button>
+    <div id="protectedView" style="display: none;">
+      <div class="session-bar">
+        <div class="session-meta">
+          <div id="sessionUser" class="session-user">Cuenta Activa</div>
+          <div id="sessionToken" class="session-tok">Token: -</div>
+        </div>
+        <button id="logoutBtn" class="btn-logout" type="button">Cerrar sesion</button>
       </div>
-      <div id="alertsList" class="alerts-list" role="log"></div>
-    </section>
+
+      <section id="statusCard" class="modules" aria-label="Módulos de protección">
+        <div class="module">
+          <div class="module-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          </div>
+          <div><div class="module-title">Sitios y enlaces</div><div class="module-state">Activo</div></div>
+        </div>
+        <div class="module">
+          <div class="module-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+          </div>
+          <div><div class="module-title">Descargas</div><div class="module-state">Activo</div></div>
+        </div>
+        <div class="module">
+          <div class="module-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          </div>
+          <div><div class="module-title">Contraseñas</div><div class="module-state">Activo</div></div>
+        </div>
+        <div class="module">
+          <div class="module-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>
+          </div>
+          <div><div class="module-title">Portapapeles</div><div class="module-state">Activo</div></div>
+        </div>
+      </section>
+
+      <section class="log-section">
+        <div class="log-hdr">
+          <span class="log-title">Historial de alertas (<span id="logCount">0</span>)</span>
+          <button id="clearLogBtn" class="btn-link" type="button">Vaciar historial</button>
+        </div>
+        <div id="alertsList" class="alerts-list" role="log"></div>
+      </section>
+    </div>
   </main>
 
   <script src="popup.js"></script>

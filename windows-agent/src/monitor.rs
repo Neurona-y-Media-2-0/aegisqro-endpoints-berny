@@ -301,6 +301,10 @@ pub fn post_sandbox_report(
     report: &WindowsSandboxReport,
 ) -> Result<u16, String> {
     let url = format!("{}/sandbox/windows", api_base_url.trim_end_matches('/'));
+    let plain_value = serde_json::to_value(report).map_err(|e| e.to_string())?;
+    let encrypted = crate::crypto::encrypt_json_payload(&plain_value, api_key);
+    let envelope_value = serde_json::to_value(&encrypted).map_err(|e| e.to_string())?;
+
     let agent = ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(5))
         .build();
@@ -308,7 +312,8 @@ pub fn post_sandbox_report(
         .post(&url)
         .set("Content-Type", "application/json")
         .set("X-API-Key", api_key)
-        .send_json(serde_json::to_value(report).map_err(|e| e.to_string())?);
+        .set("X-Aegis-Cipher", "AEGIS-SHA256-CTR-HMAC-V1")
+        .send_json(envelope_value);
 
     match response {
         Ok(resp) => Ok(resp.status()),

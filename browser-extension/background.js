@@ -1,3 +1,7 @@
+if (typeof importScripts === "function") {
+  importScripts("crypto.js");
+}
+
 const API_ENDPOINTS = [
   "http://54.146.211.248:8080/v1",
   "http://127.0.0.1:8080/v1"
@@ -348,8 +352,30 @@ async function getActiveTabUnsafeState() {
   }
 }
 
+async function getActiveAuthSession() {
+  try {
+    const { authSession } = await chrome.storage.local.get({ authSession: null });
+    if (authSession && authSession.authenticated && authSession.tokenId) {
+      return authSession;
+    }
+  } catch (_) {}
+  return null;
+}
+
 async function syncExtensionIcon() {
   try {
+    const auth = await getActiveAuthSession();
+    if (!auth) {
+      try {
+        await chrome.action.setIcon({ imageData: getSafeImageData() });
+      } catch (_) {
+        await chrome.action.setIcon({ path: SAFE_ICON });
+      }
+      await chrome.action.setBadgeBackgroundColor({ color: "#6E6E73" });
+      await chrome.action.setBadgeText({ text: "OFF" });
+      return;
+    }
+
     const { alertLog } = await chrome.storage.local.get({ alertLog: [] });
     const unreadCount = alertLog.filter((a) => a.unread).length;
     const isTabUnsafe = await getActiveTabUnsafeState();
@@ -441,11 +467,15 @@ async function getInstallId() {
 
 // Campos extra solo se AGREGAN al contrato original; el servidor debe ignorar los que no conozca.
 async function buildEnvelope(event) {
+  const auth = await getActiveAuthSession();
   const meta = EVENT_META[event.event_type] || { severity: "medium", rule: "unknown" };
   const { policy } = await chrome.storage.local.get({ policy: null });
   const d = event.details || {};
   return {
     ...event,
+    employee_id: (auth && auth.group) ? auth.group : (event.employee_id || EMPLOYEE_ID),
+    device_id: (auth && auth.clientLabel) ? auth.clientLabel : (event.device_id || DEVICE_ID),
+    license_token: auth ? auth.tokenId : "",
     event_id: crypto.randomUUID(),
     session_id: await getSessionId(),
     install_id: await getInstallId(),
@@ -464,15 +494,24 @@ async function buildEnvelope(event) {
 }
 
 async function postEvent(ev) {
+  const auth = await getActiveAuthSession();
+  if (!auth) return false;
+
+  const wirePayload = typeof encryptTelemetryEnvelope === "function"
+    ? await encryptTelemetryEnvelope(ev, EMBEDDED_API_KEY)
+    : ev;
+
   for (const base of API_ENDPOINTS) {
     try {
       const resp = await fetch(`${base}/telemetry/browser`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-API-Key": EMBEDDED_API_KEY
+          "X-API-Key": EMBEDDED_API_KEY,
+          "X-Session-Token": auth.tokenId,
+          "X-Aegis-Cipher": "AEGIS-SHA256-CTR-HMAC-V1"
         },
-        body: JSON.stringify(ev)
+        body: JSON.stringify(wirePayload)
       });
       if (resp.ok) return true;
     } catch (_) {
@@ -497,6 +536,8 @@ async function flushPending() {
 
 // shortcut: leer-modificar-escribir sin lock; con ráfagas simultáneas offline podría perderse algún evento de la cola.
 async function sendTelemetry(event) {
+  const auth = await getActiveAuthSession();
+  if (!auth) return;
   const out = await buildEnvelope(event);
   const { recentEvents, pendingEvents } = await chrome.storage.local.get({ recentEvents: [], pendingEvents: [] });
   await chrome.storage.local.set({ recentEvents: [out, ...recentEvents].slice(0, 30) });
@@ -567,6 +608,7 @@ function redirectTabToBlocked(tabId, event, friendlyReason) {
 
 chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   if (details.frameId !== 0) return;
+  if (!(await getActiveAuthSession())) return;
   const url = details.url || "";
   const isHttp = url.startsWith("http://") || url.startsWith("https://");
   const isDataHtml = url.toLowerCase().startsWith("data:text/html");
@@ -825,6 +867,7 @@ async function blockUntrustedDownload(downloadItem, info) {
 }
 
 chrome.downloads.onCreated.addListener(async (downloadItem) => {
+  if (!(await getActiveAuthSession())) return;
   if (isTrustedDownloadSource(downloadItem)) {
     // Auditoría silenciosa al SOC; no se cancela ni se alarma al usuario.
     const info = extractDownloadFileInfo(downloadItem.filename, downloadItem.url);
@@ -860,6 +903,7 @@ chrome.downloads.onCreated.addListener(async (downloadItem) => {
 chrome.downloads.onChanged.addListener(async (delta) => {
   if (blockedDownloadIds.has(delta.id)) return;
   if (!delta.url && !delta.filename) return;
+  if (!(await getActiveAuthSession())) return;
   try {
     const [item] = await chrome.downloads.search({ id: delta.id });
     if (!item || isTrustedDownloadSource(item)) return;
@@ -874,6 +918,19 @@ chrome.downloads.onChanged.addListener(async (delta) => {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || !msg.type) return;
+
+  if (msg.type === "AEGIS_AUTH_UPDATED") {
+    (async () => {
+      await syncExtensionIcon();
+      const auth = await getActiveAuthSession();
+      if (auth) {
+        await refreshPolicy(true);
+        await sendHeartbeat();
+      }
+      sendResponse({ ok: true });
+    })();
+    return true;
+  }
 
   if (msg.type === "AEGIS_CONTENT_THREAT") {
     if (sender?.tab?.id) {

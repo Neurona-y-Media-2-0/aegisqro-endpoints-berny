@@ -1,3 +1,9 @@
+// browser-extension/popup.js
+const API_BASES = [
+  "http://54.146.211.248:8080",
+  "http://127.0.0.1:8080"
+];
+
 const ICON_SHIELD_OK = `
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3z"/>
@@ -48,20 +54,182 @@ function cleanTarget(raw) {
   }
 }
 
-function render(alertLog) {
-  const logs = Array.isArray(alertLog) ? alertLog : [];
-  const unreadCount = logs.filter((a) => a.unread).length;
-  const isDanger = unreadCount > 0 || currentTabUnsafe;
+function showLoginError(msg) {
+  const el = document.getElementById("loginError");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = msg ? "block" : "none";
+}
 
+async function authenticateAndActivate() {
+  showLoginError("");
+  const accountInput = (document.getElementById("loginAccount")?.value || "").trim();
+  const passwordInput = (document.getElementById("loginPassword")?.value || "").trim();
+  const tokenInput = (document.getElementById("loginToken")?.value || "").trim();
+  const groupInput = (document.getElementById("loginGroup")?.value || "Contabilidad").trim();
+
+  if (!tokenInput && (!accountInput || !passwordInput)) {
+    showLoginError("Ingresa un Token activo o tu Cuenta + Contrasena.");
+    return;
+  }
+
+  const btn = document.getElementById("loginBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Verificando con servidor...";
+  }
+
+  try {
+    for (const base of API_BASES) {
+      try {
+        const entResp = await fetch(`${base}/v1/enterprise`, {
+          signal: AbortSignal.timeout(4500)
+        });
+        if (!entResp.ok) continue;
+        const entData = await entResp.json();
+        const allAccounts = Array.isArray(entData.accounts) ? entData.accounts : [];
+        const defaultAcc = entData.enterprise_account || allAccounts[0] || {};
+        const clientTokens = Array.isArray(entData.client_tokens) ? entData.client_tokens : [];
+
+        if (tokenInput) {
+          const matched = clientTokens.find(
+            (t) => t.token_id === tokenInput && (t.status === "ACTIVE" || t.status === "AVAILABLE")
+          );
+          if (!matched) {
+            showLoginError("El token ingresado no existe o fue revocado en el panel.");
+            return;
+          }
+          const ownerAcc = allAccounts.find((a) => a.company_id === matched.company_id) || defaultAcc;
+          const session = {
+            authenticated: true,
+            accountEmail: accountInput || ownerAcc.master_account_email || "Cuenta Empresarial",
+            companyName: ownerAcc.company_name || "AegisQRO Enterprise",
+            tokenId: matched.token_id,
+            group: matched.assigned_employee_id || groupInput || "Contabilidad",
+            clientLabel: matched.client_label || "Extension Web",
+            loggedInAt: new Date().toISOString()
+          };
+          await chrome.storage.local.set({ authSession: session });
+          chrome.runtime.sendMessage({ type: "AEGIS_AUTH_UPDATED" });
+          refresh();
+          return;
+        }
+
+        let matchedAcc = null;
+        let assignedTok = null;
+
+        try {
+          const adminRes = await fetch(`${base}/admin/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ usuario: accountInput, password: passwordInput }),
+            signal: AbortSignal.timeout(4000)
+          });
+          if (adminRes.ok) {
+            const loginData = await adminRes.json();
+            matchedAcc = loginData.enterprise_account || defaultAcc;
+            assignedTok = loginData.assigned_token || null;
+          }
+        } catch (_) {}
+
+        if (!matchedAcc) {
+          showLoginError("Correo o contrasena incorrectos.");
+          return;
+        }
+
+        if (!assignedTok) {
+          assignedTok = clientTokens.find(
+            (t) =>
+              t.company_id === matchedAcc.company_id &&
+              (t.status === "ACTIVE" || t.status === "AVAILABLE")
+          );
+        }
+
+        if (!assignedTok) {
+          const issueRes = await fetch(`${base}/v1/enterprise/tokens/issue`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              company_id: matchedAcc.company_id,
+              employee_id: groupInput || "Contabilidad",
+              client_label: `Brave Extension (${accountInput})`,
+              platform: "browser"
+            }),
+            signal: AbortSignal.timeout(4500)
+          });
+          const issueData = await issueRes.json();
+          if (!issueRes.ok || !issueData.token) {
+            showLoginError(issueData.error || "No hay tokens disponibles en la cuenta empresarial.");
+            return;
+          }
+          assignedTok = issueData.token;
+        }
+
+        const session = {
+          authenticated: true,
+          accountEmail: matchedAcc.master_account_email || accountInput,
+          companyName: matchedAcc.company_name || "AegisQRO Enterprise",
+          tokenId: assignedTok.token_id,
+          group: groupInput || assignedTok.assigned_employee_id || "Contabilidad",
+          clientLabel: assignedTok.client_label || "Brave Extension",
+          loggedInAt: new Date().toISOString()
+        };
+
+        await chrome.storage.local.set({ authSession: session });
+        chrome.runtime.sendMessage({ type: "AEGIS_AUTH_UPDATED" });
+        refresh();
+        return;
+      } catch (_) {}
+    }
+
+    showLoginError("No se pudo conectar con el servidor AegisQRO.");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Validar Token y Activar Extension";
+    }
+  }
+}
+
+function render(alertLog, authSession) {
   const topbar = document.getElementById("topbar");
   const headerShield = document.getElementById("headerShield");
   const dot = document.getElementById("connDot");
   const connText = document.getElementById("connText");
-  const card = document.getElementById("statusCard");
-  const icon = document.getElementById("statusIcon");
   const title = document.getElementById("statusTitle");
   const desc = document.getElementById("statusDesc");
   const ackBtn = document.getElementById("ackAlertsBtn");
+  const loginView = document.getElementById("loginView");
+  const protectedView = document.getElementById("protectedView");
+
+  const isAuthed = Boolean(authSession && authSession.authenticated && authSession.tokenId);
+
+  if (!isAuthed) {
+    topbar.className = "topbar locked";
+    headerShield.src = "icon-safe-32.png";
+    dot.className = "dot locked";
+    connText.textContent = "SESION REQUERIDA";
+    title.textContent = "Iniciar sesion empresarial";
+    desc.textContent = "Ingresa tu cuenta empresarial y tu contrasena o el token asignado para activar la proteccion.";
+    ackBtn.style.display = "none";
+    loginView.style.display = "block";
+    protectedView.style.display = "none";
+    return;
+  }
+
+  loginView.style.display = "none";
+  protectedView.style.display = "block";
+
+  document.getElementById("sessionUser").textContent =
+    `${authSession.accountEmail || "Cuenta"} · ${authSession.group || "General"}`;
+  document.getElementById("sessionToken").textContent =
+    `Token: ${authSession.tokenId}`;
+
+  const logs = Array.isArray(alertLog) ? alertLog : [];
+  const unreadCount = logs.filter((a) => a.unread).length;
+  const isDanger = unreadCount > 0 || currentTabUnsafe;
+
+  const icon = document.getElementById("statusIcon");
   const logCount = document.getElementById("logCount");
   const clearLogBtn = document.getElementById("clearLogBtn");
   const alertsList = document.getElementById("alertsList");
@@ -70,12 +238,12 @@ function render(alertLog) {
     topbar.className = "topbar danger";
     headerShield.src = "icon-alert-32.png";
     dot.className = "dot alert";
-    connText.textContent = "ATENCIÓN REQUERIDA";
+    connText.textContent = "ATENCION REQUERIDA";
     icon.innerHTML = ICON_SHIELD_ALERT;
-    title.textContent = "Atención requerida";
+    title.textContent = "Atencion requerida";
     desc.textContent = unreadCount > 0
-      ? `Detectamos ${unreadCount} ${unreadCount === 1 ? "amenaza reciente" : "amenazas recientes"} que ${unreadCount === 1 ? "requiere" : "requieren"} tu revisión.`
-      : "La pestaña actual presenta un riesgo bloqueado. Sal de esta página o márcala como revisada.";
+      ? `Detectamos ${unreadCount} ${unreadCount === 1 ? "amenaza reciente" : "amenazas recientes"} que ${unreadCount === 1 ? "requiere" : "requieren"} tu revision.`
+      : "La pestana actual presenta un riesgo bloqueado. Sal de esta pagina o marcala como revisada.";
     ackBtn.style.display = "block";
   } else {
     topbar.className = "topbar";
@@ -84,7 +252,7 @@ function render(alertLog) {
     connText.textContent = "ENTORNO SEGURO";
     icon.innerHTML = ICON_SHIELD_OK;
     title.textContent = "Entorno seguro";
-    desc.textContent = "Tu navegador está protegido. El escudo cambiará a rojo si detectamos algún peligro.";
+    desc.textContent = "Tu navegador esta protegido. El escudo cambiara a rojo si detectamos algun peligro.";
     ackBtn.style.display = "none";
   }
 
@@ -92,7 +260,7 @@ function render(alertLog) {
   clearLogBtn.style.display = logs.length > 0 ? "inline" : "none";
 
   if (logs.length === 0) {
-    alertsList.innerHTML = `<div class="empty-log">Aún no se han registrado alertas de seguridad.</div>`;
+    alertsList.innerHTML = `<div class="empty-log">Aun no se han registrado alertas de seguridad.</div>`;
     return;
   }
 
@@ -118,11 +286,21 @@ function render(alertLog) {
 function refresh() {
   chrome.runtime.sendMessage({ type: "AEGIS_GET_TAB_STATE" }, (res) => {
     currentTabUnsafe = Boolean(res && res.isTabUnsafe);
-    chrome.storage.local.get({ alertLog: [] }, (data) => {
-      render(data.alertLog);
+    chrome.storage.local.get({ alertLog: [], authSession: null }, (data) => {
+      render(data.alertLog, data.authSession);
     });
   });
 }
+
+document.getElementById("loginBtn")?.addEventListener("click", () => {
+  authenticateAndActivate();
+});
+
+document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+  await chrome.storage.local.set({ authSession: null });
+  chrome.runtime.sendMessage({ type: "AEGIS_AUTH_UPDATED" });
+  refresh();
+});
 
 document.getElementById("ackAlertsBtn")?.addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "AEGIS_ACK_ALERTS" }, () => {
@@ -139,8 +317,10 @@ document.getElementById("clearLogBtn")?.addEventListener("click", () => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local" || !changes.alertLog) return;
-  render(changes.alertLog.newValue || []);
+  if (area !== "local") return;
+  if (changes.alertLog || changes.authSession) {
+    refresh();
+  }
 });
 
 refresh();
