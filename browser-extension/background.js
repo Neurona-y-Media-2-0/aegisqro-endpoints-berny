@@ -114,6 +114,7 @@ let PROTECTED_DOMAINS = [
   "sat.gob.mx",
   "bbva.mx",
   "banorte.com",
+  "apolo.internal",
   "aegisqro.internal"
 ];
 
@@ -140,7 +141,7 @@ const unsafeTabs = new Map();
 
 async function initWasm() {
   try {
-    const url = chrome.runtime.getURL("aegis_browser_wasm.wasm");
+    const url = chrome.runtime.getURL("apolo_browser_wasm.wasm");
     const resp = await fetch(url);
     if (!resp.ok) throw new Error("Wasm not found");
     const bytes = await resp.arrayBuffer();
@@ -515,6 +516,7 @@ async function postEvent(ev) {
           "Content-Type": "application/json",
           "X-API-Key": EMBEDDED_API_KEY,
           "X-Session-Token": auth.tokenId,
+          // Cabecera de cifrado esperada por AWS xotla-server
           "X-Aegis-Cipher": "AEGIS-SHA256-CTR-HMAC-V1"
         },
         body: JSON.stringify(wirePayload)
@@ -582,7 +584,7 @@ async function triggerUserAlarm({ title, message, eventType, target, notifyTab }
     chrome.notifications.create({
       type: "basic",
       iconUrl: chrome.runtime.getURL("icon-alert-128.png"),
-      title: `AegisQRO: ${title}`,
+      title: `Apolo: ${title}`,
       message,
       priority: 2
     });
@@ -593,7 +595,7 @@ async function triggerUserAlarm({ title, message, eventType, target, notifyTab }
       const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (activeTab && activeTab.id) {
         chrome.tabs.sendMessage(activeTab.id, {
-          type: "AEGIS_SHOW_ALARM",
+          type: "APOLO_SHOW_ALARM",
           title,
           message
         }).catch(() => {});
@@ -724,7 +726,7 @@ chrome.cookies.onChanged.addListener(async (changeInfo) => {
 // No es un bypass: el usuario no puede editar ni saltarse esta lista, la define TI en el código de la
 // extensión. Debe ser HTTPS y el host exacto (o subdominio) tras la redirección; los demás siguen bloqueados.
 // shortcut: lista fija en código; cuando el servidor SOC exponga una política, cargarla desde ahí.
-let TRUSTED_DOWNLOAD_HOSTS = ["aegisqro.internal"];
+let TRUSTED_DOWNLOAD_HOSTS = ["apolo.internal", "aegisqro.internal"];
 
 function isTrustedHost(rawUrl) {
   try {
@@ -925,7 +927,7 @@ chrome.downloads.onChanged.addListener(async (delta) => {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || !msg.type) return;
 
-  if (msg.type === "AEGIS_AUTH_UPDATED") {
+  if (msg.type === "APOLO_AUTH_UPDATED") {
     (async () => {
       await syncExtensionIcon();
       const auth = await getActiveAuthSession();
@@ -938,7 +940,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  if (msg.type === "AEGIS_CONTENT_THREAT") {
+  if (msg.type === "APOLO_CONTENT_THREAT") {
     if (sender?.tab?.id) {
       unsafeTabs.set(sender.tab.id, msg.url || sender.tab.url || "");
     }
@@ -965,7 +967,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       target: msg.url || "",
       notifyTab: false
     });
-  } else if (msg.type === "AEGIS_SUSPICIOUS_HOST" && sender?.tab?.id) {
+  } else if (msg.type === "APOLO_SUSPICIOUS_HOST" && sender?.tab?.id) {
     const event = evaluateUrl(msg.url);
     if (event.event_type === "HOMOGRAPH_BLOCKED") {
       const friendlyReason = "Esta página imita un sitio legítimo usando letras engañosas de otro alfabeto para robar tus datos.";
@@ -979,7 +981,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         notifyTab: false
       });
     }
-  } else if (msg.type === "AEGIS_EICAR_BLOCKED" && sender?.tab?.id) {
+  } else if (msg.type === "APOLO_EICAR_BLOCKED" && sender?.tab?.id) {
     const pageUrl = msg.url || sender.tab.url || "";
     if (!isTrustedHost(pageUrl)) {
       const info = extractDownloadFileInfo("", pageUrl);
@@ -995,7 +997,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         notifyTab: false
       });
     }
-  } else if (msg.type === "AEGIS_ACK_ALERTS") {
+  } else if (msg.type === "APOLO_ACK_ALERTS") {
     (async () => {
       const { alertLog } = await chrome.storage.local.get({ alertLog: [] });
       const marked = alertLog.map((a) => ({ ...a, unread: false }));
@@ -1005,7 +1007,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ ok: true });
     })();
     return true;
-  } else if (msg.type === "AEGIS_CLEAR_LOG") {
+  } else if (msg.type === "APOLO_CLEAR_LOG") {
     (async () => {
       unsafeTabs.clear();
       await chrome.storage.local.set({ alertLog: [] });
@@ -1013,7 +1015,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ ok: true });
     })();
     return true;
-  } else if (msg.type === "AEGIS_GET_TAB_STATE") {
+  } else if (msg.type === "APOLO_GET_TAB_STATE") {
     (async () => {
       await syncExtensionIcon();
       const isTabUnsafe = await getActiveTabUnsafeState();
@@ -1153,9 +1155,9 @@ async function sendHeartbeat() {
 }
 
 loadCachedPolicy();
-chrome.alarms.create("aegis-policy", { periodInMinutes: 15 });
+chrome.alarms.create("apolo-policy", { periodInMinutes: 15 });
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === "aegis-policy") refreshPolicy(true).finally(sendHeartbeat);
+  if (alarm.name === "apolo-policy") refreshPolicy(true).finally(sendHeartbeat);
 });
 chrome.runtime.onInstalled?.addListener(() => { refreshPolicy(true).finally(sendHeartbeat); });
 chrome.runtime.onStartup?.addListener(() => { sendHeartbeat(); });

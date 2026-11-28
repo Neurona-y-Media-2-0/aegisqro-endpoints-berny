@@ -1,5 +1,5 @@
 use crate::scanner::BinaryCapabilities;
-use aegis_shared::{SandboxFileInfo, SandboxTelemetry, WindowsSandboxReport};
+use apolo_shared::{SandboxFileInfo, SandboxTelemetry, WindowsSandboxReport};
 use chrono::Utc;
 use serde_json::json;
 use std::collections::HashSet;
@@ -312,6 +312,7 @@ pub fn post_sandbox_report(
         .post(&url)
         .set("Content-Type", "application/json")
         .set("X-API-Key", api_key)
+        // Contrato de cifrado requerido por AWS xotla-server
         .set("X-Aegis-Cipher", "AEGIS-SHA256-CTR-HMAC-V1")
         .send_json(envelope_value);
 

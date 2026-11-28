@@ -11,8 +11,8 @@ Respuesta `200 application/json`:
 ```json
 {
   "version": 3,
-  "trusted_download_hosts": ["tools.empresa.mx", "aegisqro.internal"],
-  "protected_domains": ["apple-support.com", "sat.gob.mx", "bbva.mx", "banorte.com", "aegisqro.internal"],
+  "trusted_download_hosts": ["tools.empresa.mx", "apolo.internal"],
+  "protected_domains": ["apple-support.com", "sat.gob.mx", "bbva.mx", "banorte.com", "apolo.internal"],
   "dangerous_extensions": [".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".hta", ".scr", ".iso", ".lnk", ".zip"]
 }
 ```

@@ -4,7 +4,7 @@
     // location.hostname llega en punycode (xn--); background.js lo decodifica y decide
     const host = window.location.hostname;
     if (/[\u0400-\u052F\u0370-\u03FF]/.test(host) || host.split(".").some((l) => l.startsWith("xn--"))) {
-      chrome.runtime?.sendMessage?.({ type: "AEGIS_SUSPICIOUS_HOST", url });
+      chrome.runtime?.sendMessage?.({ type: "APOLO_SUSPICIOUS_HOST", url });
     }
   }
 
@@ -21,7 +21,7 @@
 
     if (!alarmHost || !alarmHost.isConnected) {
       alarmHost = document.createElement("div");
-      alarmHost.id = "aegisqro-alarm-host";
+      alarmHost.id = "apolo-alarm-host";
       alarmHost.style.cssText = "all:initial;position:fixed;top:12px;left:16px;right:16px;z-index:2147483647;";
       const shadow = alarmHost.attachShadow({ mode: "closed" });
 
@@ -88,7 +88,7 @@
 
       const badge = document.createElement("span");
       badge.className = "badge";
-      badge.textContent = "AegisQRO Alerta";
+      badge.textContent = "Apolo Alerta";
 
       const copy = document.createElement("div");
       copy.className = "copy";
@@ -149,7 +149,7 @@
     showInPageAlarm(friendlyTitle, friendlyMessage);
     try {
       chrome.runtime?.sendMessage?.({
-        type: "AEGIS_CONTENT_THREAT",
+        type: "APOLO_CONTENT_THREAT",
         eventType,
         url: detailUrl || window.location.href,
         scriptLabel,
@@ -170,7 +170,7 @@
         const text = `${selected}\n${clipText}`.trim();
         if (text && CLICKFIX_CMD_RE.test(text)) {
           if (e.clipboardData) {
-            e.clipboardData.setData("text/plain", "[Bloqueado por AegisQRO]");
+            e.clipboardData.setData("text/plain", "[Bloqueado por Apolo]");
           }
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -287,7 +287,7 @@
     if (document.contentType !== "text/plain") return;
     const bodyText = (document.body && document.body.textContent) || "";
     if (bodyText.includes("EICAR-STANDARD-ANTIVIRUS-TEST-FILE")) {
-      chrome.runtime?.sendMessage?.({ type: "AEGIS_EICAR_BLOCKED", url: window.location.href });
+      chrome.runtime?.sendMessage?.({ type: "APOLO_EICAR_BLOCKED", url: window.location.href });
     }
   }
 
@@ -299,9 +299,9 @@
 
   // 4. Receptor de alarmas desde background.js
   chrome.runtime?.onMessage?.addListener((msg) => {
-    if (msg && msg.type === "AEGIS_SHOW_ALARM") {
+    if (msg && msg.type === "APOLO_SHOW_ALARM") {
       showInPageAlarm(
-        msg.title || "Alerta de Seguridad AegisQRO",
+        msg.title || "Alerta de Seguridad Apolo",
         msg.message || "Se detuvo una actividad peligrosa para proteger tu equipo."
       );
     }

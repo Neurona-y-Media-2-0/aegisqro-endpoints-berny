@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * AegisQRO — Verificación End-to-End de los entregables de Berny:
- * 1) Motor Rust compilado a WebAssembly (browser-extension/aegis_browser_wasm.wasm)
- * 2) Agente de Windows Sandbox en Rust (aegis-windows-agent --demo)
+ * Apolo — Verificación End-to-End de los entregables de Berny:
+ * 1) Motor Rust compilado a WebAssembly (browser-extension/apolo_browser_wasm.wasm)
+ * 2) Agente de Windows Sandbox en Rust (apolo-windows-agent --demo)
  * 3) Recepción de ambos JSON exactos en el servidor Mock AWS (/v1/telemetry/browser y /v1/sandbox/windows)
  */
 const fs = require('fs');
@@ -18,7 +18,7 @@ async function run() {
 
   try {
     // 1. Prueba real del binario WebAssembly compilado desde Rust
-    const wasmBytes = fs.readFileSync(path.join(__dirname, 'browser-extension', 'aegis_browser_wasm.wasm'));
+    const wasmBytes = fs.readFileSync(path.join(__dirname, 'browser-extension', 'apolo_browser_wasm.wasm'));
     const { instance } = await WebAssembly.instantiate(wasmBytes, {});
     const { memory, alloc, dealloc, analyze_url_wasm } = instance.exports;
 
@@ -47,8 +47,9 @@ async function run() {
     if (resBrowser.status !== 200) throw new Error(`Fallo POST /telemetry/browser: ${resBrowser.status}`);
 
     // 2. Prueba real del Agente Windows Sandbox en Rust (--demo)
-    execFileSync('cargo', ['run', '--quiet', '-p', 'aegis-windows-agent', '--', '--demo'], {
+    execFileSync('cargo', ['run', '--quiet', '-p', 'apolo-windows-agent', '--', '--demo'], {
       cwd: __dirname,
+      env: { ...process.env, APOLO_API_URL: 'http://127.0.0.1:8080/v1' },
       stdio: 'inherit'
     });
 

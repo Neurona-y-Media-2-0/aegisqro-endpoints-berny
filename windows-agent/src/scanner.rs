@@ -1,4 +1,4 @@
-use aegis_shared::SandboxFileInfo;
+use apolo_shared::SandboxFileInfo;
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -42,6 +42,7 @@ pub fn classify_target(path: &Path) -> Option<TargetKind> {
         || name.ends_with(".part")
         || name.ends_with(".tmp")
         || name == "run_sandbox.wsb"
+        || name == "apolo-windows-agent.exe"
         || name == "aegis-windows-agent.exe"
         || name == "report.json"
     {
@@ -137,19 +138,19 @@ pub fn inspect_and_sanitize_pdf(path: &Path) -> Result<PdfScanResult, std::io::E
     let mut bytes = fs::read(path)?;
     let mut indicators = Vec::new();
 
-    if replace_all_exact(&mut bytes, b"/JavaScript", b"/AegisDisJS") > 0 {
+    if replace_all_exact(&mut bytes, b"/JavaScript", b"/ApoloDisJS") > 0 {
         indicators.push("/JavaScript (codigo JS embebido)".to_string());
     }
-    if replace_all_exact(&mut bytes, b"/OpenAction", b"/AegisDisOA") > 0 {
+    if replace_all_exact(&mut bytes, b"/OpenAction", b"/ApoloDisOA") > 0 {
         indicators.push("/OpenAction (ejecucion automatica al abrir)".to_string());
     }
     if replace_all_exact(&mut bytes, b"/Launch", b"/NoLnch") > 0 {
         indicators.push("/Launch (lanzador de comando externo)".to_string());
     }
-    if replace_all_exact(&mut bytes, b"/EmbeddedFile", b"/AegisDisFile") > 0 {
+    if replace_all_exact(&mut bytes, b"/EmbeddedFile", b"/ApoloDisFile") > 0 {
         indicators.push("/EmbeddedFile (archivo adjunto oculto)".to_string());
     }
-    if replace_all_exact(&mut bytes, b"/RichMedia", b"/AegisDisR") > 0 {
+    if replace_all_exact(&mut bytes, b"/RichMedia", b"/ApoloDisR") > 0 {
         indicators.push("/RichMedia (contenido multimedia activo)".to_string());
     }
     if replace_short_token_with_delim(&mut bytes, b"/JS", b"/No") > 0 {
@@ -307,7 +308,7 @@ mod tests {
     #[test]
     fn computes_real_sha256_and_size() {
         let temp_dir = std::env::temp_dir();
-        let file_path = temp_dir.join("aegis_test_empty.exe");
+        let file_path = temp_dir.join("apolo_test_empty.exe");
         {
             let mut f = fs::File::create(&file_path).unwrap();
             f.write_all(b"").unwrap();
@@ -315,7 +316,7 @@ mod tests {
         let info = compute_file_info(&file_path).unwrap();
         let _ = fs::remove_file(&file_path);
 
-        assert_eq!(info.filename, "aegis_test_empty.exe");
+        assert_eq!(info.filename, "apolo_test_empty.exe");
         assert_eq!(info.size_bytes, 0);
         assert_eq!(
             info.sha256,
@@ -326,9 +327,9 @@ mod tests {
     #[test]
     fn inspects_and_sanitizes_clean_and_js_pdfs_preserving_length() {
         let temp_dir = std::env::temp_dir();
-        let clean_pdf = temp_dir.join("aegis_test_clean.pdf");
-        let js_pdf = temp_dir.join("aegis_test_js.pdf");
-        let sanitized_expected = temp_dir.join("aegis_test_js_sanitized.pdf");
+        let clean_pdf = temp_dir.join("apolo_test_clean.pdf");
+        let js_pdf = temp_dir.join("apolo_test_js.pdf");
+        let sanitized_expected = temp_dir.join("apolo_test_js_sanitized.pdf");
 
         let clean_bytes = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n%%EOF\n";
         let js_bytes = b"%PDF-1.3\n1 0 obj\n<< /Type /Catalog /OpenAction 2 0 R >>\nendobj\n2 0 obj\n<< /S /JavaScript /JS (app.alert(1)) >>\nendobj\n%%EOF\n";
@@ -362,7 +363,7 @@ mod tests {
     #[test]
     fn detects_webcam_and_mic_capabilities_in_binary() {
         let temp_dir = std::env::temp_dir();
-        let bin_path = temp_dir.join("aegis_test_cam_mic.exe");
+        let bin_path = temp_dir.join("apolo_test_cam_mic.exe");
         fs::write(&bin_path, b"MZ\0\0avicap32.dll\0capCreateCaptureWindowW\0winmm.dll\0waveInOpen\0").unwrap();
 
         let caps = scan_binary_capabilities(&bin_path);

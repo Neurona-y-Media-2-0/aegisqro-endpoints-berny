@@ -1,6 +1,6 @@
-use aegis_shared::{SandboxFileInfo, SandboxTelemetry, WindowsSandboxReport};
-use aegis_windows_agent::scanner::TargetKind;
-use aegis_windows_agent::{monitor, scanner, watcher, wsb};
+use apolo_shared::{SandboxFileInfo, SandboxTelemetry, WindowsSandboxReport};
+use apolo_windows_agent::scanner::TargetKind;
+use apolo_windows_agent::{monitor, scanner, watcher, wsb};
 use chrono::Utc;
 use std::collections::HashSet;
 use std::env;
@@ -21,18 +21,25 @@ struct AgentConfig {
 impl AgentConfig {
     fn from_env() -> Self {
         Self {
-            api_url: env::var("AEGIS_API_URL")
+            api_url: env::var("APOLO_API_URL")
+                .or_else(|_| env::var("AEGIS_API_URL"))
                 .unwrap_or_else(|_| "http://54.146.211.248:8080/v1".to_string()),
-            api_key: env::var("AEGIS_API_KEY")
+            api_key: env::var("APOLO_API_KEY")
+                .or_else(|_| env::var("AEGIS_API_KEY"))
+                // Token de equipo esperado por AWS xotla-server
                 .unwrap_or_else(|_| "aegis-qro-team-token-2026".to_string()),
-            employee_id: env::var("AEGIS_EMPLOYEE_ID").unwrap_or_else(|_| "emp_042".to_string()),
-            device_id: env::var("AEGIS_DEVICE_ID").unwrap_or_else(|_| "win_qro_01".to_string()),
+            employee_id: env::var("APOLO_EMPLOYEE_ID")
+                .or_else(|_| env::var("AEGIS_EMPLOYEE_ID"))
+                .unwrap_or_else(|_| "emp_042".to_string()),
+            device_id: env::var("APOLO_DEVICE_ID")
+                .or_else(|_| env::var("AEGIS_DEVICE_ID"))
+                .unwrap_or_else(|_| "win_qro_01".to_string()),
         }
     }
 }
 
 fn send_report_with_fallback(cfg: &AgentConfig, report: &WindowsSandboxReport) -> bool {
-    let candidates = if env::var("AEGIS_API_URL").is_ok() {
+    let candidates = if env::var("APOLO_API_URL").is_ok() || env::var("AEGIS_API_URL").is_ok() {
         vec![cfg.api_url.clone()]
     } else {
         vec![cfg.api_url.clone(), "http://127.0.0.1:8080/v1".to_string()]
@@ -42,18 +49,18 @@ fn send_report_with_fallback(cfg: &AgentConfig, report: &WindowsSandboxReport) -
         match monitor::post_sandbox_report(endpoint, &cfg.api_key, report) {
             Ok(status) => {
                 println!(
-                    "[AegisQRO] Telemetria enviada con exito a {}/sandbox/windows (HTTP {})",
+                    "[Apolo] Telemetria enviada con exito a {}/sandbox/windows (HTTP {})",
                     endpoint, status
                 );
                 return true;
             }
             Err(err) => println!(
-                "[AegisQRO] Endpoint {}/sandbox/windows no disponible ({})",
+                "[Apolo] Endpoint {}/sandbox/windows no disponible ({})",
                 endpoint, err
             ),
         }
     }
-    println!("[AegisQRO] Ningun endpoint disponible - Reporte listo en stdout.");
+    println!("[Apolo] Ningun endpoint disponible - Reporte listo en stdout.");
     false
 }
 
@@ -62,20 +69,20 @@ fn handle_pdf_file(path: &Path, cfg: &AgentConfig) -> Option<WindowsSandboxRepor
     match scanner::inspect_and_sanitize_pdf(path) {
         Ok(res) if !res.is_suspicious => {
             println!(
-                "[AegisQRO][PDF] Archivo limpio verificado: {} (sin scripts ni acciones ocultas)",
+                "[Apolo][PDF] Archivo limpio verificado: {} (sin scripts ni acciones ocultas)",
                 file_info.filename
             );
             None
         }
         Ok(res) => {
             println!(
-                "[AegisQRO][PDF] AMENAZA DETECTADA en {}: {:?}",
+                "[Apolo][PDF] AMENAZA DETECTADA en {}: {:?}",
                 file_info.filename, res.indicators
             );
             let mut files_created = Vec::new();
             if let Some(ref sanitized) = res.sanitized_path {
                 println!(
-                    "[AegisQRO][CDR] Copia neutralizada segura guardada en: {}",
+                    "[Apolo][CDR] Copia neutralizada segura guardada en: {}",
                     sanitized.display()
                 );
                 files_created.push(sanitized.display().to_string());
@@ -97,14 +104,14 @@ fn handle_pdf_file(path: &Path, cfg: &AgentConfig) -> Option<WindowsSandboxRepor
                 threat_score: res.threat_score,
             };
             println!(
-                "[AegisQRO] WindowsSandboxReport (PDF/CDR) generado:\n{}",
+                "[Apolo] WindowsSandboxReport (PDF/CDR) generado:\n{}",
                 serde_json::to_string_pretty(&report).unwrap()
             );
             send_report_with_fallback(cfg, &report);
             Some(report)
         }
         Err(e) => {
-            eprintln!("[AegisQRO][PDF] Error leyendo {}: {}", path.display(), e);
+            eprintln!("[Apolo][PDF] Error leyendo {}: {}", path.display(), e);
             None
         }
     }
@@ -113,7 +120,7 @@ fn handle_pdf_file(path: &Path, cfg: &AgentConfig) -> Option<WindowsSandboxRepor
 fn run_real_windows_sandbox(path: &Path, file_info: &SandboxFileInfo) -> Option<SandboxTelemetry> {
     let job_id = Utc::now().timestamp_millis();
     let base_dir = env::temp_dir()
-        .join("aegisqro_sandbox")
+        .join("apolo_sandbox")
         .join(format!("job_{}", job_id));
     let in_dir = base_dir.join("in");
     let out_dir = base_dir.join("out");
@@ -126,10 +133,10 @@ fn run_real_windows_sandbox(path: &Path, file_info: &SandboxFileInfo) -> Option<
         return None;
     }
     if let Ok(self_exe) = env::current_exe() {
-        let _ = fs::copy(self_exe, in_dir.join("aegis-windows-agent.exe"));
+        let _ = fs::copy(self_exe, in_dir.join("apolo-windows-agent.exe"));
     }
 
-    let guest_agent = format!(r"{}\aegis-windows-agent.exe", wsb::GUEST_SHARE_DIR);
+    let guest_agent = format!(r"{}\apolo-windows-agent.exe", wsb::GUEST_SHARE_DIR);
     let wsb_path = wsb::write_wsb_file_with_outbox(
         &base_dir,
         &in_dir,
@@ -138,7 +145,7 @@ fn run_real_windows_sandbox(path: &Path, file_info: &SandboxFileInfo) -> Option<
         &guest_agent,
     )
     .ok()?;
-    println!("[AegisQRO] Generado WSB aislado real: {}", wsb_path.display());
+    println!("[Apolo] Generado WSB aislado real: {}", wsb_path.display());
 
     let mut child = Command::new(r"C:\Windows\System32\WindowsSandbox.exe")
         .arg(&wsb_path)
@@ -186,7 +193,7 @@ fn handle_suspicious_file(
 
     if force_guest_mode {
         println!(
-            "[AegisQRO Guest Monitor] Detonando {} dentro del entorno aislado...",
+            "[Apolo Guest Monitor] Detonando {} dentro del entorno aislado...",
             file_info.filename
         );
         let telemetry = monitor::run_guest_detonation(path, guest_out_report);
@@ -206,20 +213,20 @@ fn handle_suspicious_file(
     let abs_parent = fs::canonicalize(parent_dir).unwrap_or_else(|_| parent_dir.to_path_buf());
 
     let mut telemetry = if monitor::is_windows_sandbox_installed() {
-        println!("[AegisQRO] WindowsSandbox.exe detectado. Lanzando detonacion aislada...");
+        println!("[Apolo] WindowsSandbox.exe detectado. Lanzando detonacion aislada...");
         run_real_windows_sandbox(path, &file_info)
             .unwrap_or_else(|| monitor::inspect_processes_and_collect_telemetry(15000))
     } else {
-        let guest_agent = format!(r"{}\aegis-windows-agent.exe", wsb::GUEST_SHARE_DIR);
+        let guest_agent = format!(r"{}\apolo-windows-agent.exe", wsb::GUEST_SHARE_DIR);
         match wsb::write_wsb_file(&abs_parent, &abs_parent, &file_info.filename, &guest_agent) {
             Ok(wsb_path) => println!(
-                "[AegisQRO] Generado archivo WSB dinamico: {}",
+                "[Apolo] Generado archivo WSB dinamico: {}",
                 wsb_path.display()
             ),
-            Err(e) => eprintln!("[AegisQRO] Advertencia al escribir run_sandbox.wsb: {}", e),
+            Err(e) => eprintln!("[Apolo] Advertencia al escribir run_sandbox.wsb: {}", e),
         }
         println!(
-            "[AegisQRO] WindowsSandbox.exe no instalado -> analisis estatico + simulacion segura de detonacion (sin ejecutar el binario en el host)..."
+            "[Apolo] WindowsSandbox.exe no instalado -> analisis estatico + simulacion segura de detonacion (sin ejecutar el binario en el host)..."
         );
         monitor::inspect_processes_and_collect_telemetry(15000)
     };
@@ -229,7 +236,7 @@ fn handle_suspicious_file(
 
     let report = monitor::build_malicious_report(&cfg.employee_id, &cfg.device_id, file_info, telemetry);
     let json_pretty = serde_json::to_string_pretty(&report).unwrap();
-    println!("[AegisQRO] WindowsSandboxReport generado:\n{}", json_pretty);
+    println!("[Apolo] WindowsSandboxReport generado:\n{}", json_pretty);
 
     send_report_with_fallback(cfg, &report);
     report
@@ -243,8 +250,8 @@ fn dispatch_file_inspection(path: &Path, cfg: &AgentConfig) -> Option<WindowsSan
 }
 
 fn run_demo(cfg: &AgentConfig) {
-    println!("=== AegisQRO Windows Sandbox Agent - DEMO EN VIVO ===");
-    let demo_dir = env::temp_dir().join("aegisqro_demo_downloads");
+    println!("=== Apolo Windows Sandbox Agent - DEMO EN VIVO ===");
+    let demo_dir = env::temp_dir().join("apolo_demo_downloads");
     let _ = fs::create_dir_all(&demo_dir);
     let sample_path = demo_dir.join("factura_noviembre.exe");
 
@@ -252,15 +259,15 @@ fn run_demo(cfg: &AgentConfig) {
     fs::write(&sample_path, &dummy_payload).expect("No se pudo crear muestra de demo");
 
     println!(
-        "[AegisQRO] Archivo sospechoso detectado en Downloads: {}",
+        "[Apolo] Archivo sospechoso detectado en Downloads: {}",
         sample_path.display()
     );
     handle_suspicious_file(&sample_path, cfg, false, None);
 }
 
 fn run_test_all(cfg: &AgentConfig) {
-    println!("=== AegisQRO Suite Multi-Herramienta (--test-all) ===");
-    let dir = env::temp_dir().join("aegisqro_self_test");
+    println!("=== Apolo Suite Multi-Herramienta (--test-all) ===");
+    let dir = env::temp_dir().join("apolo_self_test");
     let _ = fs::create_dir_all(&dir);
 
     let clean_pdf = dir.join("documento_limpio.pdf");
@@ -274,7 +281,7 @@ fn run_test_all(cfg: &AgentConfig) {
     .unwrap();
     fs::write(
         &js_pdf,
-        b"%PDF-1.3\n1 0 obj\n<< /Type /Catalog /OpenAction 2 0 R >>\nendobj\n2 0 obj\n<< /S /JavaScript /JS (app.alert('AegisQRO Test')) >>\nendobj\n%%EOF\n",
+        b"%PDF-1.3\n1 0 obj\n<< /Type /Catalog /OpenAction 2 0 R >>\nendobj\n2 0 obj\n<< /S /JavaScript /JS (app.alert('Apolo Test')) >>\nendobj\n%%EOF\n",
     )
     .unwrap();
     fs::write(
@@ -304,11 +311,11 @@ fn run_test_all(cfg: &AgentConfig) {
         .iter()
         .any(|p| p.contains("MICROFONO")));
 
-    println!("\n[AegisQRO] --test-all COMPLETADO: 3/3 herramientas verificadas.");
+    println!("\n[Apolo] --test-all COMPLETADO: 3/3 herramientas verificadas.");
 }
 
 fn enable_windows_sandbox_feature() {
-    println!("[AegisQRO] Solicitando permisos de Administrador para habilitar Windows Sandbox...");
+    println!("[Apolo] Solicitando permisos de Administrador para habilitar Windows Sandbox...");
     let status = Command::new("powershell")
         .args([
             "-NoProfile",
@@ -318,10 +325,10 @@ fn enable_windows_sandbox_feature() {
         .status();
     match status {
         Ok(s) if s.success() => println!(
-            "[AegisQRO] Asistente UAC lanzado. Cuando termine, reinicia Windows para activar WindowsSandbox.exe."
+            "[Apolo] Asistente UAC lanzado. Cuando termine, reinicia Windows para activar WindowsSandbox.exe."
         ),
-        Ok(s) => eprintln!("[AegisQRO] No se completo el lanzamiento UAC ({}).", s),
-        Err(e) => eprintln!("[AegisQRO] Error lanzando PowerShell: {}", e),
+        Ok(s) => eprintln!("[Apolo] No se completo el lanzamiento UAC ({}).", s),
+        Err(e) => eprintln!("[Apolo] Error lanzando PowerShell: {}", e),
     }
 }
 
@@ -353,7 +360,7 @@ fn start_sensor_guardian_thread(cfg: AgentConfig) {
                 );
                 let sensor_upper = entry.sensor.to_ascii_uppercase();
                 println!(
-                    "[AegisQRO][PRIVACY GUARDIAN] App no confiable abrio {}: {}",
+                    "[Apolo][PRIVACY GUARDIAN] App no confiable abrio {}: {}",
                     sensor_upper, entry.exe_path
                 );
 
@@ -396,7 +403,7 @@ fn start_full_protection(dir: &Path, cfg: &AgentConfig) {
     } else {
         "MODO SEGURO (.wsb + analisis estatico; ejecuta --enable-sandbox para activar VM)"
     };
-    println!("=== AegisQRO Windows Endpoint Protection (Suite Completa) ===");
+    println!("=== Apolo Windows Endpoint Protection (Suite Completa) ===");
     println!("  [1] Sandbox Windows : {}", sandbox_state);
     println!("  [2] Analizador/CDR  : ACTIVO (.pdf con /JavaScript, /OpenAction, /Launch)");
     println!("  [3] Sensor Guardian : ACTIVO (Webcam y Microfono en tiempo real via ConsentStore)");
@@ -417,7 +424,7 @@ fn start_full_protection(dir: &Path, cfg: &AgentConfig) {
     start_sensor_guardian_thread(cfg.clone());
 
     watcher::watch_directory_blocking(dir, |path| {
-        println!("\n[AegisQRO] Nuevo archivo detectado: {}", path.display());
+        println!("\n[Apolo] Nuevo archivo detectado: {}", path.display());
         dispatch_file_inspection(path, cfg);
     })
     .expect("Error iniciando watcher notify");
@@ -444,7 +451,7 @@ fn main() {
             "--scan-file" => {
                 let target = args
                     .get(2)
-                    .expect("Uso: aegis-windows-agent --scan-file <path>");
+                    .expect("Uso: apolo-windows-agent --scan-file <path>");
                 dispatch_file_inspection(Path::new(target), &cfg);
                 return;
             }

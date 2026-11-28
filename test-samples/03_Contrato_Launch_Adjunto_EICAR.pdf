@@ -15,7 +15,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 6 0 obj
-<< /Length 852 >>
+<< /Length 845 >>
 stream
 q
 0.07 0.07 0.09 rg
@@ -26,7 +26,7 @@ BT
 /F2 10 Tf
 0.85 0.87 0.90 rg
 48 760 Td
-(AEGISQRO DEMO · LAUNCH + ADJUNTO + EICAR) Tj
+(APOLO DEMO · LAUNCH + ADJUNTO + EICAR) Tj
 0 -24 Td
 /F2 17 Tf
 1 1 1 rg
@@ -48,7 +48,7 @@ BT
 (  3. /EmbeddedFile con payload de prueba adjunto) Tj T*
 (  4. Firma estandar EICAR-STANDARD-ANTIVIRUS-TEST-FILE) Tj T*
 () Tj T*
-(Tras pasar por AegisQRO CDR se genera _sanitized.pdf preservando) Tj T*
+(Tras pasar por Apolo CDR se genera _sanitized.pdf preservando) Tj T*
 (el formato visual y neutralizando las acciones automaticas.) Tj T*
 ET
 Q
@@ -66,7 +66,7 @@ endobj
 10 0 obj
 << /Type /EmbeddedFile /Length 83 >>
 stream
-AEGIS-TEST-MARKER: EICAR-STANDARD-ANTIVIRUS-TEST-FILE (non-executable demo payload)
+APOLO-TEST-MARKER: EICAR-STANDARD-ANTIVIRUS-TEST-FILE (non-executable demo payload)
 endstream
 endobj
 xref
@@ -78,12 +78,12 @@ xref
 0000000303 00000 n 
 0000000373 00000 n 
 0000000448 00000 n 
-0000001350 00000 n 
-0000001409 00000 n 
-0000001465 00000 n 
-0000001545 00000 n 
+0000001344 00000 n 
+0000001403 00000 n 
+0000001459 00000 n 
+0000001539 00000 n 
 trailer
 << /Size 11 /Root 1 0 R >>
 startxref
-1699
+1693
 %%EOF

@@ -15,7 +15,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 6 0 obj
-<< /Length 797 >>
+<< /Length 790 >>
 stream
 q
 0.07 0.07 0.09 rg
@@ -26,7 +26,7 @@ BT
 /F2 10 Tf
 0.85 0.87 0.90 rg
 48 760 Td
-(AEGISQRO DEMO · MUESTRA CON JAVASCRIPT EMBEBIDO) Tj
+(APOLO DEMO · MUESTRA CON JAVASCRIPT EMBEBIDO) Tj
 0 -24 Td
 /F2 17 Tf
 1 1 1 rg
@@ -46,16 +46,16 @@ BT
 () Tj T*
 (Accion embebida en diccionario PDF:) Tj T*
 (  - /OpenAction -> /S /JavaScript) Tj T*
-(  - /JS \(app.alert\('AegisQRO Demo: Script JavaScript bloqueado'\);\)) Tj T*
+(  - /JS \(app.alert\('Apolo Demo: Script JavaScript bloqueado'\);\)) Tj T*
 () Tj T*
-(Al pasar por aegis-windows-agent, este archivo debe ser detectado,) Tj T*
+(Al pasar por apolo-windows-agent, este archivo debe ser detectado,) Tj T*
 (reportado a AWS y neutralizado en 02_Factura_Trampa_JavaScript_sanitized.pdf.) Tj T*
 ET
 Q
 endstream
 endobj
 7 0 obj
-<< /Type /Action /S /JavaScript /JS (app.alert('AegisQRO Demo: Script JavaScript embebido bloqueado por CDR');) >>
+<< /Type /Action /S /JavaScript /JS (app.alert('Apolo Demo: Script JavaScript embebido bloqueado por CDR');) >>
 endobj
 xref
 0 8
@@ -66,9 +66,9 @@ xref
 0000000269 00000 n 
 0000000339 00000 n 
 0000000414 00000 n 
-0000001261 00000 n 
+0000001255 00000 n 
 trailer
 << /Size 8 /Root 1 0 R >>
 startxref
-1391
+1382
 %%EOF

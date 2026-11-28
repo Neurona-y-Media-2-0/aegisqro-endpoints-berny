@@ -61,6 +61,7 @@ pub fn encrypt_json_payload(payload: &Value, key: &str) -> EncryptedEnvelope {
     let mac_input = format!("{}:mac:{}:{}", key, nonce_hex, ciphertext);
     let mac = bytes_to_hex(&sha256_bytes(mac_input.as_bytes()));
 
+    // Campos fijos por compatibilidad con el servidor AWS xotla-server
     EncryptedEnvelope {
         aegis_enc: "v1".to_string(),
         alg: "AEGIS-SHA256-CTR-HMAC".to_string(),

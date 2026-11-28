@@ -38,6 +38,7 @@ async function encryptTelemetryEnvelope(payloadObj, sharedKey) {
   const macBytes = await sha256RawBytes(`${sharedKey}:mac:${nonce}:${ciphertext}`);
   const mac = bytesToHex(macBytes);
 
+  // Campos fijos por compatibilidad con el servidor AWS xotla-server
   return {
     aegis_enc: "v1",
     alg: "AEGIS-SHA256-CTR-HMAC",

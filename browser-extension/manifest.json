@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "AegisQRO",
+  "name": "Apolo",
   "version": "1.5.0",
   "description": "Protección automática contra enlaces falsos, descargas peligrosas, robo de contraseñas y comandos maliciosos.",
   "icons": {
@@ -42,7 +42,7 @@
       "48": "icon-safe-48.png",
       "128": "icon-safe-128.png"
     },
-    "default_title": "AegisQRO"
+    "default_title": "Apolo"
   },
   "web_accessible_resources": [
     {
@@ -60,7 +60,7 @@
         "icon-alert-32.png",
         "icon-alert-48.png",
         "icon-alert-128.png",
-        "aegis_browser_wasm.wasm"
+        "apolo_browser_wasm.wasm"
       ],
       "matches": ["<all_urls>"]
     }

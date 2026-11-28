@@ -94,7 +94,7 @@ mod tests {
         let xml = generate_wsb_xml(
             host,
             "factura_noviembre.exe",
-            r"C:\Users\WDAGUtilityAccount\Desktop\Quarantine\aegis-windows-agent.exe",
+            r"C:\Users\WDAGUtilityAccount\Desktop\Quarantine\apolo-windows-agent.exe",
         );
 
         assert!(xml.contains("<Networking>Disable</Networking>"));
@@ -117,7 +117,7 @@ mod tests {
             Path::new(r"C:\Temp\in"),
             Path::new(r"C:\Temp\out"),
             "probe.exe",
-            r"C:\Users\WDAGUtilityAccount\Desktop\Quarantine\aegis-windows-agent.exe",
+            r"C:\Users\WDAGUtilityAccount\Desktop\Quarantine\apolo-windows-agent.exe",
         );
 
         assert!(xml.contains(r"<HostFolder>C:\Temp\out</HostFolder>"));

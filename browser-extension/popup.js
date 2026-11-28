@@ -120,7 +120,7 @@ async function authenticateAndActivate() {
           const session = {
             authenticated: true,
             accountEmail: accountInput || ownerAcc.master_account_email || "Cuenta Empresarial",
-            companyName: ownerAcc.company_name || "AegisQRO Enterprise",
+            companyName: ownerAcc.company_name || "Apolo Enterprise",
             tokenId: boundTok.token_id || tokenInput,
             deviceId: browserDeviceId,
             group: boundTok.assigned_employee_id || groupInput || "Contabilidad",
@@ -128,7 +128,7 @@ async function authenticateAndActivate() {
             loggedInAt: new Date().toISOString()
           };
           await chrome.storage.local.set({ authSession: session });
-          chrome.runtime.sendMessage({ type: "AEGIS_AUTH_UPDATED" });
+          chrome.runtime.sendMessage({ type: "APOLO_AUTH_UPDATED" });
           refresh();
           return;
         }
@@ -221,7 +221,7 @@ async function authenticateAndActivate() {
         const session = {
           authenticated: true,
           accountEmail: matchedAcc.master_account_email || accountInput,
-          companyName: matchedAcc.company_name || "AegisQRO Enterprise",
+          companyName: matchedAcc.company_name || "Apolo Enterprise",
           tokenId: assignedTok.token_id,
           deviceId: browserDeviceId,
           group: assignedTok.assigned_employee_id || groupInput || "Contabilidad",
@@ -230,13 +230,13 @@ async function authenticateAndActivate() {
         };
 
         await chrome.storage.local.set({ authSession: session });
-        chrome.runtime.sendMessage({ type: "AEGIS_AUTH_UPDATED" });
+        chrome.runtime.sendMessage({ type: "APOLO_AUTH_UPDATED" });
         refresh();
         return;
       } catch (_) {}
     }
 
-    showLoginError("No se pudo conectar con el servidor AegisQRO.");
+    showLoginError("No se pudo conectar con el servidor Apolo.");
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -338,7 +338,7 @@ function render(alertLog, authSession) {
 }
 
 function refresh() {
-  chrome.runtime.sendMessage({ type: "AEGIS_GET_TAB_STATE" }, (res) => {
+  chrome.runtime.sendMessage({ type: "APOLO_GET_TAB_STATE" }, (res) => {
     currentTabUnsafe = Boolean(res && res.isTabUnsafe);
     chrome.storage.local.get({ alertLog: [], authSession: null }, (data) => {
       render(data.alertLog, data.authSession);
@@ -352,19 +352,19 @@ document.getElementById("loginBtn")?.addEventListener("click", () => {
 
 document.getElementById("logoutBtn")?.addEventListener("click", async () => {
   await chrome.storage.local.set({ authSession: null });
-  chrome.runtime.sendMessage({ type: "AEGIS_AUTH_UPDATED" });
+  chrome.runtime.sendMessage({ type: "APOLO_AUTH_UPDATED" });
   refresh();
 });
 
 document.getElementById("ackAlertsBtn")?.addEventListener("click", () => {
-  chrome.runtime.sendMessage({ type: "AEGIS_ACK_ALERTS" }, () => {
+  chrome.runtime.sendMessage({ type: "APOLO_ACK_ALERTS" }, () => {
     currentTabUnsafe = false;
     refresh();
   });
 });
 
 document.getElementById("clearLogBtn")?.addEventListener("click", () => {
-  chrome.runtime.sendMessage({ type: "AEGIS_CLEAR_LOG" }, () => {
+  chrome.runtime.sendMessage({ type: "APOLO_CLEAR_LOG" }, () => {
     currentTabUnsafe = false;
     refresh();
   });

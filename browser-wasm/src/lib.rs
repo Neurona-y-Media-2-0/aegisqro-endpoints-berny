@@ -1,4 +1,4 @@
-use aegis_shared::{BrowserEventDetails, BrowserTelemetryEvent, UrlAnalysisResult};
+use apolo_shared::{BrowserEventDetails, BrowserTelemetryEvent, UrlAnalysisResult};
 use std::slice;
 use std::sync::Mutex;
 
@@ -7,6 +7,7 @@ const PROTECTED_DOMAINS: &[&str] = &[
     "sat.gob.mx",
     "bbva.mx",
     "banorte.com",
+    "apolo.internal",
     "aegisqro.internal",
 ];
 

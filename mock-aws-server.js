@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * AegisQRO — Local Mock AWS Core & Live Phishing/Sandbox Demo Harness
+ * Apolo — Local Mock AWS Core & Live Phishing/Sandbox Demo Harness
  * Allows Berny to test both the Chrome Extension (POST /v1/telemetry/browser)
  * and the Windows Sandbox Agent (POST /v1/sandbox/windows) independently of Xotla's EC2.
  */
 const http = require('http');
 
-const PORT = Number(process.env.AEGIS_MOCK_PORT || 8080);
+const PORT = Number(process.env.APOLO_MOCK_PORT || process.env.AEGIS_MOCK_PORT || 8080);
 const events = [];
 
 function parseBody(req) {
@@ -52,14 +52,14 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ count: events.length, events }, null, 2));
   }
 
-  // Laboratorio Interactivo de 5 Pruebas en Vivo para la Extensión AegisQRO
+  // Laboratorio Interactivo de 5 Pruebas en Vivo para la Extensión Apolo
   // Política de TI (misma forma que debe publicar el backend: docs/ADMIN_POLICY_CONTRACT.md)
   if (req.method === 'GET' && (req.url === '/v1/policy' || req.url === '/policy')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({
       version: 1,
-      trusted_download_hosts: ['aegisqro.internal'],
-      protected_domains: ['apple-support.com', 'sat.gob.mx', 'bbva.mx', 'banorte.com', 'aegisqro.internal'],
+      trusted_download_hosts: ['apolo.internal', 'aegisqro.internal'],
+      protected_domains: ['apple-support.com', 'sat.gob.mx', 'bbva.mx', 'banorte.com', 'apolo.internal', 'aegisqro.internal'],
       dangerous_extensions: ['.exe', '.com', '.msi', '.bat', '.cmd', '.ps1', '.vbs', '.wsf', '.js', '.jse', '.hta', '.scr', '.pif', '.reg', '.iso', '.img', '.vhd', '.lnk', '.jar', '.apk', '.zip', '.rar', '.7z']
     }));
   }
@@ -71,7 +71,7 @@ const server = http.createServer(async (req, res) => {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AegisQRO — Laboratorio de Pruebas de Seguridad</title>
+  <title>Apolo — Laboratorio de Pruebas de Seguridad</title>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif; background: #F5F5F7; color: #1D1D1F; line-height: 1.45; }
@@ -95,7 +95,7 @@ const server = http.createServer(async (req, res) => {
 </head>
 <body>
   <header class="topbar">
-    <span class="brand">AEGISQRO · LABORATORIO DE PRUEBAS</span>
+    <span class="brand">APOLO · LABORATORIO DE PRUEBAS</span>
     <span class="sub">Observa el escudo de tu barra de Chrome cambiar de verde a rojo</span>
   </header>
   <main class="container">
@@ -120,14 +120,14 @@ const server = http.createServer(async (req, res) => {
       <section class="card">
         <div class="kicker">Prueba 3 · Delegación a Windows Sandbox</div>
         <h2>Descarga Evaluada por Sandbox (.exe)</h2>
-        <p>Descarga <code>factura_noviembre.exe</code> sin bloquear al usuario en el navegador: al llegar a Descargas, AegisQRO Windows Sandbox lo analiza, detecta el payload malicioso y lo aísla.</p>
+        <p>Descarga <code>factura_noviembre.exe</code> sin bloquear al usuario en el navegador: al llegar a Descargas, Apolo Windows Sandbox lo analiza, detecta el payload malicioso y lo aísla.</p>
         <a class="btn" href="/factura_noviembre.exe" download="factura_noviembre.exe">Descargar factura_noviembre.exe</a>
       </section>
 
       <section class="card">
         <div class="kicker">Prueba 4 · Anti-ClickFix / Portapapeles</div>
         <h2>Secuestro de Portapapeles con Comando PowerShell</h2>
-        <p>Al pulsar el botón, la página intenta copiar un comando codificado malicioso a tu portapapeles; AegisQRO lo intercepta y neutraliza.</p>
+        <p>Al pulsar el botón, la página intenta copiar un comando codificado malicioso a tu portapapeles; Apolo lo intercepta y neutraliza.</p>
         <div id="cmdText" class="cmd-box">powershell.exe -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA</div>
         <button id="copyTrapBtn" type="button" class="btn">Copiar comando trampa</button>
       </section>
@@ -168,9 +168,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ service: 'AegisQRO Mock AWS API', endpoints: ['/v1/telemetry/browser', '/v1/sandbox/windows', '/v1/events', '/demo-phishing'] }));
+  res.end(JSON.stringify({ service: 'Apolo Mock AWS API', endpoints: ['/v1/telemetry/browser', '/v1/sandbox/windows', '/v1/events', '/demo-phishing'] }));
 });
 
 server.listen(PORT, () => {
-  console.log(`AegisQRO Mock AWS Server & Demo Harness escuchando en http://127.0.0.1:${PORT}`);
+  console.log(`Apolo Mock AWS Server & Demo Harness escuchando en http://127.0.0.1:${PORT}`);
 });

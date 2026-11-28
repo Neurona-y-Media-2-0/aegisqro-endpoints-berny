@@ -9,17 +9,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
-name = "aegis-browser-wasm"
+name = "android_system_properties"
+version = "0.1.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "apolo-browser-wasm"
 version = "0.1.0"
 dependencies = [
- "aegis-shared",
+ "apolo-shared",
  "idna",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "aegis-shared"
+name = "apolo-shared"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -27,10 +36,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "aegis-windows-agent"
+name = "apolo-windows-agent"
 version = "0.1.0"
 dependencies = [
- "aegis-shared",
+ "apolo-shared",
  "chrono",
  "notify",
  "serde",
@@ -38,15 +47,6 @@ dependencies = [
  "sha2",
  "sysinfo",
  "ureq",
-]
-
-[[package]]
-name = "android_system_properties"
-version = "0.1.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc"
-dependencies = [
- "libc",
 ]
 
 [[package]]
