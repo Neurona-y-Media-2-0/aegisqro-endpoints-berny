@@ -61,6 +61,16 @@ function showLoginError(msg) {
   el.style.display = msg ? "block" : "none";
 }
 
+async function getOrCreateBrowserDeviceId() {
+  let { installId } = await chrome.storage.local.get({ installId: null });
+  if (!installId) {
+    installId = crypto.randomUUID();
+    await chrome.storage.local.set({ installId });
+  }
+  const hex = installId.replace(/-/g, "").toLowerCase().slice(0, 8);
+  return `dev_qro_${hex}`;
+}
+
 async function authenticateAndActivate() {
   showLoginError("");
   const accountInput = (document.getElementById("loginAccount")?.value || "").trim();
@@ -80,8 +90,49 @@ async function authenticateAndActivate() {
   }
 
   try {
+    const browserDeviceId = await getOrCreateBrowserDeviceId();
+
     for (const base of API_BASES) {
       try {
+        if (tokenInput) {
+          const bindResp = await fetch(`${base}/v1/enterprise/tokens/bind`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token_id: tokenInput,
+              device_id: browserDeviceId,
+              employee_id: groupInput || null,
+              client_label: "Brave Extension",
+              platform: "browser"
+            }),
+            signal: AbortSignal.timeout(4500)
+          });
+
+          const bindData = await bindResp.json().catch(() => ({}));
+          if (!bindResp.ok) {
+            if (bindResp.status === 404) continue;
+            showLoginError(bindData.error || "El token ingresado no existe o ya llego a su limite de dispositivos.");
+            return;
+          }
+
+          const boundTok = bindData.token || {};
+          const ownerAcc = bindData.enterprise_account || {};
+          const session = {
+            authenticated: true,
+            accountEmail: accountInput || ownerAcc.master_account_email || "Cuenta Empresarial",
+            companyName: ownerAcc.company_name || "AegisQRO Enterprise",
+            tokenId: boundTok.token_id || tokenInput,
+            deviceId: browserDeviceId,
+            group: boundTok.assigned_employee_id || groupInput || "Contabilidad",
+            clientLabel: boundTok.client_label || "Brave Extension",
+            loggedInAt: new Date().toISOString()
+          };
+          await chrome.storage.local.set({ authSession: session });
+          chrome.runtime.sendMessage({ type: "AEGIS_AUTH_UPDATED" });
+          refresh();
+          return;
+        }
+
         const entResp = await fetch(`${base}/v1/enterprise`, {
           signal: AbortSignal.timeout(4500)
         });
@@ -91,30 +142,6 @@ async function authenticateAndActivate() {
         const defaultAcc = entData.enterprise_account || allAccounts[0] || {};
         const clientTokens = Array.isArray(entData.client_tokens) ? entData.client_tokens : [];
 
-        if (tokenInput) {
-          const matched = clientTokens.find(
-            (t) => t.token_id === tokenInput && (t.status === "ACTIVE" || t.status === "AVAILABLE")
-          );
-          if (!matched) {
-            showLoginError("El token ingresado no existe o fue revocado en el panel.");
-            return;
-          }
-          const ownerAcc = allAccounts.find((a) => a.company_id === matched.company_id) || defaultAcc;
-          const session = {
-            authenticated: true,
-            accountEmail: accountInput || ownerAcc.master_account_email || "Cuenta Empresarial",
-            companyName: ownerAcc.company_name || "AegisQRO Enterprise",
-            tokenId: matched.token_id,
-            group: matched.assigned_employee_id || groupInput || "Contabilidad",
-            clientLabel: matched.client_label || "Extension Web",
-            loggedInAt: new Date().toISOString()
-          };
-          await chrome.storage.local.set({ authSession: session });
-          chrome.runtime.sendMessage({ type: "AEGIS_AUTH_UPDATED" });
-          refresh();
-          return;
-        }
-
         let matchedAcc = null;
         let assignedTok = null;
 
@@ -122,7 +149,14 @@ async function authenticateAndActivate() {
           const adminRes = await fetch(`${base}/admin/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ usuario: accountInput, password: passwordInput }),
+            body: JSON.stringify({
+              usuario: accountInput,
+              password: passwordInput,
+              device_id: browserDeviceId,
+              employee_id: groupInput || "Contabilidad",
+              client_label: `Brave Extension (${accountInput})`,
+              platform: "browser"
+            }),
             signal: AbortSignal.timeout(4000)
           });
           if (adminRes.ok) {
@@ -141,17 +175,36 @@ async function authenticateAndActivate() {
           assignedTok = clientTokens.find(
             (t) =>
               t.company_id === matchedAcc.company_id &&
-              (t.status === "ACTIVE" || t.status === "AVAILABLE")
+              (t.status === "ACTIVE" || t.status === "AVAILABLE") &&
+              Number(t.used_devices_count || 0) < Number(t.max_devices || 2)
           );
         }
 
-        if (!assignedTok) {
+        if (assignedTok && assignedTok.token_id) {
+          const bindResp = await fetch(`${base}/v1/enterprise/tokens/bind`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token_id: assignedTok.token_id,
+              device_id: browserDeviceId,
+              employee_id: groupInput || "Contabilidad",
+              client_label: `Brave Extension (${accountInput})`,
+              platform: "browser"
+            }),
+            signal: AbortSignal.timeout(4500)
+          });
+          if (bindResp.ok) {
+            const bindData = await bindResp.json();
+            assignedTok = bindData.token || assignedTok;
+          }
+        } else {
           const issueRes = await fetch(`${base}/v1/enterprise/tokens/issue`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               company_id: matchedAcc.company_id,
               employee_id: groupInput || "Contabilidad",
+              device_id: browserDeviceId,
               client_label: `Brave Extension (${accountInput})`,
               platform: "browser"
             }),
@@ -170,7 +223,8 @@ async function authenticateAndActivate() {
           accountEmail: matchedAcc.master_account_email || accountInput,
           companyName: matchedAcc.company_name || "AegisQRO Enterprise",
           tokenId: assignedTok.token_id,
-          group: groupInput || assignedTok.assigned_employee_id || "Contabilidad",
+          deviceId: browserDeviceId,
+          group: assignedTok.assigned_employee_id || groupInput || "Contabilidad",
           clientLabel: assignedTok.client_label || "Brave Extension",
           loggedInAt: new Date().toISOString()
         };

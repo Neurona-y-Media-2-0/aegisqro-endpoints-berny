@@ -465,16 +465,22 @@ async function getInstallId() {
   return id;
 }
 
+async function getBrowserDeviceId() {
+  const id = await getInstallId();
+  return `dev_qro_${id.replace(/-/g, "").toLowerCase().slice(0, 8)}`;
+}
+
 // Campos extra solo se AGREGAN al contrato original; el servidor debe ignorar los que no conozca.
 async function buildEnvelope(event) {
   const auth = await getActiveAuthSession();
+  const browserDevId = (auth && auth.deviceId) ? auth.deviceId : await getBrowserDeviceId();
   const meta = EVENT_META[event.event_type] || { severity: "medium", rule: "unknown" };
   const { policy } = await chrome.storage.local.get({ policy: null });
   const d = event.details || {};
   return {
     ...event,
     employee_id: (auth && auth.group) ? auth.group : (event.employee_id || EMPLOYEE_ID),
-    device_id: (auth && auth.clientLabel) ? auth.clientLabel : (event.device_id || DEVICE_ID),
+    device_id: browserDevId,
     license_token: auth ? auth.tokenId : "",
     event_id: crypto.randomUUID(),
     session_id: await getSessionId(),
@@ -1068,12 +1074,37 @@ function applyPolicy(policy) {
 }
 
 async function refreshPolicy(force) {
+  const auth = await getActiveAuthSession();
+  if (!auth) return;
+
+  for (const base of API_ENDPOINTS) {
+    try {
+      const entResp = await fetch(`${base}/enterprise`, {
+        signal: AbortSignal.timeout(3500)
+      });
+      if (entResp.ok) {
+        const entData = await entResp.json();
+        const tokens = Array.isArray(entData.client_tokens) ? entData.client_tokens : [];
+        const found = tokens.find((t) => t.token_id === auth.tokenId);
+        if (!found || found.status === "REVOKED" || found.status === "SUSPENDED") {
+          await chrome.storage.local.set({ authSession: null });
+          await syncExtensionIcon();
+          return;
+        }
+      }
+      break;
+    } catch (_) {}
+  }
+
   const { policyFetchedAt } = await chrome.storage.local.get({ policyFetchedAt: 0 });
   if (!force && Date.now() - policyFetchedAt < POLICY_MIN_INTERVAL_MS) return;
   for (const base of API_ENDPOINTS) {
     try {
       const resp = await fetch(`${base}/policy`, {
-        headers: { "X-API-Key": EMBEDDED_API_KEY },
+        headers: {
+          "X-API-Key": EMBEDDED_API_KEY,
+          "X-Session-Token": auth.tokenId
+        },
         signal: AbortSignal.timeout(4000)
       });
       if (!resp.ok) continue;
