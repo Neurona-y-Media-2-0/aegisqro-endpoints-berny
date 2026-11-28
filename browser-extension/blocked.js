@@ -6,7 +6,8 @@ const SCRIPT_NAMES = {
   Mixed: "Alfabeto Mixto",
   UserinfoSpoof: "Suplantación por @ en URL",
   SubdomainSpoof: "Suplantación por subdominio",
-  DataURI: "Formulario oculto en Data URI"
+  DataURI: "Formulario oculto en Data URI",
+  PolicyBlock: "Lista Negra Corporativa (Sitio Bloqueado)"
 };
 
 const rawScore = Number(params.get("score") || 0);

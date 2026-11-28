@@ -377,4 +377,5 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 
+chrome.runtime.sendMessage({ type: "AEGIS_REFRESH_POLICY" });
 refresh();

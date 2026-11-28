@@ -1,8 +1,8 @@
 (() => {
   const url = window.location.href;
   if (url.startsWith("http://") || url.startsWith("https://")) {
-    // location.hostname llega en punycode (xn--); background.js lo decodifica y decide
     const host = window.location.hostname;
+    chrome.runtime?.sendMessage?.({ type: "AEGIS_CHECK_NAV_HOST", url, host });
     if (/[\u0400-\u052F\u0370-\u03FF]/.test(host) || host.split(".").some((l) => l.startsWith("xn--"))) {
       chrome.runtime?.sendMessage?.({ type: "APOLO_SUSPICIOUS_HOST", url });
     }

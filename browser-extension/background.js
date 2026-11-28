@@ -118,6 +118,28 @@ let PROTECTED_DOMAINS = [
   "aegisqro.internal"
 ];
 
+let BLACKLISTED_DOMAINS = [
+  "xn--sat-gob-mx-99a.com",
+  "recolector-externo.evil.org"
+];
+
+function isDomainBlacklisted(targetHost) {
+  if (!targetHost || !BLACKLISTED_DOMAINS || !BLACKLISTED_DOMAINS.length) return null;
+  const host = targetHost.toLowerCase().trim();
+  for (const b of BLACKLISTED_DOMAINS) {
+    const blocked = b.toLowerCase().trim();
+    if (!blocked) continue;
+    if (host === blocked) return blocked;
+    if (host.endsWith("." + blocked)) return blocked;
+    const strippedBlocked = blocked.replace(/^www\./, "");
+    const strippedHost = host.replace(/^www\./, "");
+    if (strippedHost === strippedBlocked || strippedHost.endsWith("." + strippedBlocked)) {
+      return blocked;
+    }
+  }
+  return null;
+}
+
 const HOMOGLYPH_MAP = {
   "\u0430": "a", "\u0410": "a", "\u0432": "b", "\u0412": "b",
   "\u0441": "c", "\u0421": "c", "\u0501": "d", "\u0435": "e", "\u0415": "e",
@@ -405,10 +427,42 @@ syncExtensionIcon();
 chrome.runtime.onInstalled?.addListener(() => { syncExtensionIcon(); });
 chrome.runtime.onStartup?.addListener(() => { syncExtensionIcon(); });
 chrome.tabs.onActivated?.addListener(() => { syncExtensionIcon(); });
-chrome.tabs.onUpdated?.addListener((tabId, changeInfo) => {
+chrome.tabs.onUpdated?.addListener(async (tabId, changeInfo) => {
   if (changeInfo.url) {
     if (!changeInfo.url.includes("blocked.html")) {
       unsafeTabs.delete(tabId);
+
+      const isHttp = changeInfo.url.startsWith("http://") || changeInfo.url.startsWith("https://");
+      if (isHttp) {
+        try {
+          const u = new URL(changeInfo.url);
+          const blockedRule = isDomainBlacklisted(u.hostname);
+          if (blockedRule) {
+            const auth = await getActiveAuthSession();
+            if (auth) {
+              const event = {
+                employee_id: auth.employeeId || EMPLOYEE_ID,
+                device_id: auth.deviceId || DEVICE_ID,
+                timestamp: new Date().toISOString(),
+                event_type: "BLACKLISTED_DOMAIN_BLOCKED",
+                details: {
+                  original_url: changeInfo.url,
+                  punycode_url: changeInfo.url,
+                  detected_script: "PolicyBlock",
+                  similarity_score: 1.0,
+                  action_taken: "BLOCKED",
+                  blocked_domain: blockedRule,
+                  host: u.hostname,
+                  rule: "corporate_blacklist"
+                }
+              };
+              const friendlyReason = `El sitio "${u.hostname}" está bloqueado por las políticas de seguridad de tu empresa.`;
+              redirectTabToBlocked(tabId, event, friendlyReason);
+              await sendTelemetry(event);
+            }
+          }
+        } catch (_) {}
+      }
     }
     syncExtensionIcon();
   }
@@ -420,6 +474,7 @@ chrome.tabs.onRemoved?.addListener((tabId) => {
 
 // Clasificación fija por tipo de evento: el servidor la usa para priorizar y agrupar sin adivinar.
 const EVENT_META = {
+  BLACKLISTED_DOMAIN_BLOCKED: { severity: "high", rule: "corporate_blacklist" },
   HOMOGRAPH_BLOCKED: { severity: "high", rule: "idn_homograph" },
   URL_SPOOFING_BLOCKED: { severity: "high", rule: "userinfo_in_url" },
   SUBDOMAIN_SPOOFING_BLOCKED: { severity: "high", rule: "brand_in_subdomain" },
@@ -616,11 +671,48 @@ function redirectTabToBlocked(tabId, event, friendlyReason) {
 
 chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   if (details.frameId !== 0) return;
-  if (!(await getActiveAuthSession())) return;
+  const auth = await getActiveAuthSession();
+  if (!auth) return;
   const url = details.url || "";
   const isHttp = url.startsWith("http://") || url.startsWith("https://");
   const isDataHtml = url.toLowerCase().startsWith("data:text/html");
   if (!isHttp && !isDataHtml) return;
+
+  if (isHttp) {
+    try {
+      const u = new URL(url);
+      const blockedRule = isDomainBlacklisted(u.hostname);
+      if (blockedRule) {
+        const event = {
+          employee_id: auth.employeeId || EMPLOYEE_ID,
+          device_id: auth.deviceId || DEVICE_ID,
+          timestamp: new Date().toISOString(),
+          event_type: "BLACKLISTED_DOMAIN_BLOCKED",
+          details: {
+            original_url: url,
+            punycode_url: url,
+            detected_script: "PolicyBlock",
+            similarity_score: 1.0,
+            action_taken: "BLOCKED",
+            blocked_domain: blockedRule,
+            host: u.hostname,
+            rule: "corporate_blacklist"
+          }
+        };
+        const friendlyReason = `El sitio "${u.hostname}" está bloqueado por las políticas de seguridad de tu empresa.`;
+        redirectTabToBlocked(details.tabId, event, friendlyReason);
+        await sendTelemetry(event);
+        await triggerUserAlarm({
+          title: "Sitio bloqueado por la empresa",
+          message: friendlyReason,
+          eventType: "BLACKLISTED_DOMAIN_BLOCKED",
+          target: u.hostname,
+          notifyTab: false
+        });
+        return;
+      }
+    } catch (_) {}
+  }
 
   const spoof = detectNavigationSpoofing(url);
   if (spoof) {
@@ -1022,6 +1114,48 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ isTabUnsafe });
     })();
     return true;
+  } else if (msg.type === "AEGIS_REFRESH_POLICY") {
+    (async () => {
+      await refreshPolicy(true);
+      sendResponse({ ok: true });
+    })();
+    return true;
+  } else if (msg.type === "AEGIS_CHECK_NAV_HOST" && sender?.tab?.id) {
+    const rawHost = msg.host || hostOf(msg.url || "");
+    const blockedRule = isDomainBlacklisted(rawHost);
+    if (blockedRule && (!sender.tab.url || !sender.tab.url.includes("blocked.html"))) {
+      (async () => {
+        const auth = await getActiveAuthSession();
+        if (auth) {
+          const event = {
+            employee_id: auth.employeeId || EMPLOYEE_ID,
+            device_id: auth.deviceId || DEVICE_ID,
+            timestamp: new Date().toISOString(),
+            event_type: "BLACKLISTED_DOMAIN_BLOCKED",
+            details: {
+              original_url: msg.url || sender.tab.url || "",
+              punycode_url: msg.url || sender.tab.url || "",
+              detected_script: "PolicyBlock",
+              similarity_score: 1.0,
+              action_taken: "BLOCKED",
+              blocked_domain: blockedRule,
+              host: rawHost,
+              rule: "corporate_blacklist"
+            }
+          };
+          const friendlyReason = `El sitio "${rawHost}" está bloqueado por las políticas de seguridad de tu empresa.`;
+          redirectTabToBlocked(sender.tab.id, event, friendlyReason);
+          await sendTelemetry(event);
+          await triggerUserAlarm({
+            title: "Sitio bloqueado por la empresa",
+            message: friendlyReason,
+            eventType: "BLACKLISTED_DOMAIN_BLOCKED",
+            target: rawHost,
+            notifyTab: false
+          });
+        }
+      })();
+    }
   }
 });
 
@@ -1031,7 +1165,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 // defecto, nunca se aplica a medias algo inválido.
 const HOST_RE = /^(?=.{3,253}$)([a-z0-9-]+\.)+[a-z0-9-]+$/;
 const EXT_RE = /^\.[a-z0-9]{1,10}$/;
-const POLICY_MIN_INTERVAL_MS = 60 * 1000;
+const POLICY_MIN_INTERVAL_MS = 10 * 1000;
 
 function cleanList(list, test, allowEmpty) {
   if (!Array.isArray(list) || list.length > 500) return null;
@@ -1039,7 +1173,6 @@ function cleanList(list, test, allowEmpty) {
     .filter((x) => typeof x === "string")
     .map((x) => x.trim().toLowerCase())
     .filter((x) => test.test(x));
-  // Vacía solo es válida si TI la envió vacía a propósito; si había datos y todos eran inválidos, se rechaza.
   if (out.length === 0 && !(allowEmpty && list.length === 0)) return null;
   return out;
 }
@@ -1062,11 +1195,13 @@ function applyPolicy(policy) {
   const trusted = cleanList(policy.trusted_download_hosts, HOST_RE, true);
   const protectedList = cleanList(policy.protected_domains, HOST_RE, false);
   const extensions = cleanList(policy.dangerous_extensions, EXT_RE, false);
-  if (!trusted && !protectedList && !extensions) return false;
+  const blacklisted = cleanList(policy.blacklisted_sites || policy.blocked_domains, HOST_RE, true);
+
+  if (!trusted && !protectedList && !extensions && blacklisted === null) return false;
   if (trusted) TRUSTED_DOWNLOAD_HOSTS = trusted;
   if (protectedList) PROTECTED_DOMAINS = protectedList;
+  if (blacklisted !== null) BLACKLISTED_DOMAINS = blacklisted;
   if (extensions) {
-    // shortcut: conservar nuevas extensiones base frente a policy v1 inicial; en v2+ manda la lista exacta de TI.
     DANGEROUS_EXTENSIONS = (policy.version || 0) <= 1
       ? Array.from(new Set([...DEFAULT_DANGEROUS_EXTENSIONS, ...extensions]))
       : extensions;
@@ -1112,7 +1247,11 @@ async function refreshPolicy(force) {
       if (!resp.ok) continue;
       const policy = await resp.json();
       if (applyPolicy(policy)) {
-        await chrome.storage.local.set({ policy, policyFetchedAt: Date.now() });
+        await chrome.storage.local.set({
+          policy,
+          blacklistedDomains: BLACKLISTED_DOMAINS,
+          policyFetchedAt: Date.now()
+        });
         return;
       }
     } catch (_) {
@@ -1122,7 +1261,8 @@ async function refreshPolicy(force) {
 }
 
 async function loadCachedPolicy() {
-  const { policy } = await chrome.storage.local.get({ policy: null });
+  const { policy, blacklistedDomains } = await chrome.storage.local.get({ policy: null, blacklistedDomains: null });
+  if (Array.isArray(blacklistedDomains)) BLACKLISTED_DOMAINS = blacklistedDomains;
   if (policy) applyPolicy(policy);
   await refreshPolicy(false);
 }
@@ -1155,9 +1295,9 @@ async function sendHeartbeat() {
 }
 
 loadCachedPolicy();
-chrome.alarms.create("apolo-policy", { periodInMinutes: 15 });
+chrome.alarms.create("apolo-policy", { periodInMinutes: 1 });
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === "apolo-policy") refreshPolicy(true).finally(sendHeartbeat);
+  if (alarm.name === "apolo-policy" || alarm.name === "aegis-policy") refreshPolicy(true).finally(sendHeartbeat);
 });
 chrome.runtime.onInstalled?.addListener(() => { refreshPolicy(true).finally(sendHeartbeat); });
-chrome.runtime.onStartup?.addListener(() => { sendHeartbeat(); });
+chrome.runtime.onStartup?.addListener(() => { refreshPolicy(true).finally(sendHeartbeat); });
