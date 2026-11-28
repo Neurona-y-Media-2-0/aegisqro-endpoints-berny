@@ -403,6 +403,7 @@ const EVENT_META = {
   INSECURE_COOKIE_DETECTED: { severity: "low", rule: "session_cookie_flags" },
   INSECURE_HEADER_DETECTED: { severity: "low", rule: "session_header_flags" },
   DOWNLOAD_ALLOWED_TRUSTED: { severity: "info", rule: "trusted_origin_download" },
+  DOWNLOAD_DELEGATED_TO_SANDBOX: { severity: "info", rule: "sandbox_handoff" },
   HEARTBEAT: { severity: "info", rule: "heartbeat" }
 };
 
@@ -694,6 +695,7 @@ function isTrustedDownloadSource(item) {
 }
 
 const blockedDownloadIds = new Set();
+const delegatedDownloadIds = new Set();
 const recentBlockedUrls = new Map();
 
 function markRecentBlockedUrl(urlKey) {
@@ -732,6 +734,44 @@ function isDangerousFileInfo(info) {
   if (info.isDoubleExt) return true;
   const lower = info.fileNameOnly.toLowerCase();
   return DANGEROUS_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
+// Solo se bloquea en seco desde el navegador cuando el archivo finge ser otro con doble extensión
+// (ej. factura.pdf.exe, eicar.com.txt) o es la muestra explícita de prueba EICAR. El resto de descargas
+// (.exe, .msi, .zip, .pdf, herramientas) no interrumpen al usuario: bajan a Descargas y el Sandbox de
+// Windows las inspecciona/aísla automáticamente sin frenar su trabajo.
+function isBrowserBlockRequired(info) {
+  if (!info || !info.fileNameOnly) return false;
+  if (info.isDoubleExt) return true;
+  return /\beicar\b.*\.(com|exe|zip|txt)$/i.test(info.fileNameOnly);
+}
+
+async function delegateDownloadToSandbox(downloadItem, info) {
+  const rawUrl = downloadItem.finalUrl || downloadItem.url || "";
+  if (rawUrl.startsWith("chrome-extension://")) return;
+  if (delegatedDownloadIds.has(downloadItem.id) || blockedDownloadIds.has(downloadItem.id)) return;
+  delegatedDownloadIds.add(downloadItem.id);
+
+  await sendTelemetry({
+    employee_id: EMPLOYEE_ID,
+    device_id: DEVICE_ID,
+    timestamp: new Date().toISOString(),
+    event_type: "DOWNLOAD_DELEGATED_TO_SANDBOX",
+    details: {
+      original_url: rawUrl || info.fileNameOnly,
+      punycode_url: rawUrl || info.fileNameOnly,
+      detected_script: "SandboxHandoff",
+      similarity_score: 0.25,
+      action_taken: "DELEGATED_SANDBOX",
+      file: {
+        name: info.fileNameOnly,
+        ext: info.ext,
+        double_extension: false,
+        mime: downloadItem.mime || "",
+        referrer_host: hostOf(downloadItem.referrer || "")
+      }
+    }
+  });
 }
 
 function buildDownloadBlockedEvent(rawUrl, info, mime, referrer, scriptOverride) {
@@ -810,8 +850,10 @@ chrome.downloads.onCreated.addListener(async (downloadItem) => {
   }
 
   const info = extractDownloadFileInfo(downloadItem.filename, downloadItem.finalUrl || downloadItem.url);
-  if (isDangerousFileInfo(info)) {
+  if (isBrowserBlockRequired(info)) {
     await blockUntrustedDownload(downloadItem, info);
+  } else if (isDangerousFileInfo(info)) {
+    await delegateDownloadToSandbox(downloadItem, info);
   }
 });
 
@@ -822,8 +864,10 @@ chrome.downloads.onChanged.addListener(async (delta) => {
     const [item] = await chrome.downloads.search({ id: delta.id });
     if (!item || isTrustedDownloadSource(item)) return;
     const info = extractDownloadFileInfo(item.filename, item.finalUrl || item.url);
-    if (isDangerousFileInfo(info)) {
+    if (isBrowserBlockRequired(info)) {
       await blockUntrustedDownload(item, info);
+    } else if (isDangerousFileInfo(info)) {
+      await delegateDownloadToSandbox(item, info);
     }
   } catch (_) {}
 });

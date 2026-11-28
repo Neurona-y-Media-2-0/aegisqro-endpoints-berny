@@ -5,10 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AegisQRO — Alerta de Seguridad</title>
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-font-smoothing: antialiased;
-    }
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
 
     body {
       margin: 0;
@@ -21,187 +18,108 @@
     }
 
     .topbar {
-      background: #121316;
-      border-bottom: 2px solid #DA291C;
-      height: 50px;
-      padding: 0 28px;
+      background: #FFFFFF;
+      border-bottom: 1px solid #E8E8ED;
+      height: 56px;
+      padding: 0 32px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       flex-shrink: 0;
     }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: #1D1D1F; }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-name {
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      color: #FFFFFF;
-    }
-
-    .stage {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 32px 20px;
-    }
+    .stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
 
     .panel {
       width: 100%;
-      max-width: 580px;
+      max-width: 600px;
       background: #FFFFFF;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      border-radius: 16px;
-      padding: 32px 34px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
-      text-align: left;
+      border: 1px solid #E8E8ED;
+      border-radius: 24px;
+      padding: 38px 40px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
     }
 
     .alert-badge-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: rgba(218, 41, 28, 0.10);
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: #FFF2F1;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
-    .kicker {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #DA291C;
-    }
+    .kicker { font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #FF3B30; }
 
-    h1 {
-      margin: 6px 0 10px;
-      font-size: 22px;
-      font-weight: 700;
-      color: #1D1D1F;
-      line-height: 1.25;
-      letter-spacing: -0.02em;
-    }
+    h1 { margin: 8px 0 12px; font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
 
-    .lead {
-      margin: 0 0 22px;
-      font-size: 14px;
-      line-height: 1.55;
-      color: #54606B;
-    }
+    .lead { margin: 0 0 26px; font-size: 15px; line-height: 1.55; color: #6E6E73; }
 
-    .actions {
-      margin-bottom: 22px;
-    }
+    .actions { margin-bottom: 24px; }
 
-    .btn-red {
+    .btn-primary {
       appearance: none;
-      background: #DA291C;
+      background: #0071E3;
       color: #FFFFFF;
       border: none;
-      border-radius: 10px;
-      padding: 11px 22px;
-      font-size: 13.5px;
+      border-radius: 999px;
+      padding: 12px 26px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       transition: background-color 0.15s ease, transform 0.1s ease;
     }
+    .btn-primary:hover { background: #0077ED; }
+    .btn-primary:active { transform: scale(0.985); }
 
-    .btn-red:hover {
-      background: #C6251B;
-    }
+    .tech-details { border-top: 1px solid #E8E8ED; padding-top: 16px; font-size: 12.5px; color: #6E6E73; }
+    .tech-details summary { cursor: pointer; font-weight: 600; color: #0066CC; user-select: none; }
 
-    .btn-red:active {
-      transform: scale(0.985);
-    }
-
-    .tech-details {
-      border-top: 1px solid #E5E5EA;
-      padding-top: 14px;
-      font-size: 12px;
-      color: #6E6E73;
-    }
-
-    .tech-details summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: #3A3A3C;
-      user-select: none;
-    }
-
-    .table-wrap {
-      border: 1px solid #E5E5EA;
-      border-radius: 10px;
-      overflow: hidden;
-      margin-top: 12px;
-    }
-
-    .tech-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-    }
-
-    .tech-table tr {
-      border-bottom: 1px solid #E5E5EA;
-    }
-
-    .tech-table tr:last-child {
-      border-bottom: none;
-    }
-
+    .table-wrap { border: 1px solid #E8E8ED; border-radius: 14px; overflow: hidden; margin-top: 14px; }
+    .tech-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .tech-table tr { border-bottom: 1px solid #F0F0F5; }
+    .tech-table tr:last-child { border-bottom: none; }
     .tech-table th {
       width: 170px;
-      background: #F9F9FB;
+      background: #FAFAFC;
       color: #3A3A3C;
       font-weight: 600;
-      padding: 9px 12px;
-      border-right: 1px solid #E5E5EA;
+      padding: 10px 14px;
       text-align: left;
     }
-
     .tech-table td {
-      padding: 9px 12px;
+      padding: 10px 14px;
       font-family: 'SF Mono', 'Consolas', ui-monospace, monospace;
       color: #1D1D1F;
       word-break: break-all;
     }
-
-    .val-danger {
-      color: #DA291C;
-      font-weight: 600;
-    }
+    .val-danger { color: #FF3B30; font-weight: 600; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <img src="icon-alert-32.png" width="18" height="18" alt="" />
-      <span class="brand-name">AEGISQRO</span>
+      <img src="icon-alert-32.png" width="22" height="22" alt="" />
+      <span class="brand-name">AegisQRO</span>
     </div>
   </header>
 
   <main class="stage">
     <section class="panel" role="alertdialog" aria-labelledby="title" aria-describedby="desc">
       <div class="alert-badge-icon" aria-hidden="true">
-        <img src="icon-alert-32.png" width="24" height="24" alt="" />
+        <img src="icon-alert-32.png" width="26" height="26" alt="" />
       </div>
-      <div class="kicker">ALERTA DE SEGURIDAD</div>
+      <div class="kicker">Alerta de seguridad</div>
       <h1 id="title">Detuvimos el acceso a esta página por tu seguridad</h1>
       <p id="desc" class="lead">
         Esta página intenta hacerse pasar por un sitio oficial para robar tu información. No necesitas hacer nada más, solo sal de esta pestaña.
       </p>
 
       <div class="actions">
-        <button id="backBtn" type="button" class="btn-red">Salir y volver a un sitio seguro</button>
+        <button id="backBtn" type="button" class="btn-primary">Volver a un sitio seguro</button>
       </div>
 
       <details class="tech-details">

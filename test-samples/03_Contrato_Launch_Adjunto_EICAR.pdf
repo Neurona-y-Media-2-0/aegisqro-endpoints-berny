@@ -1,0 +1,89 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /OpenAction 7 0 R /Names << /EmbeddedFiles 8 0 R >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 852 >>
+stream
+q
+0.07 0.07 0.09 rg
+0 712 612 80 re f
+0.85 0.16 0.11 rg
+0 708 612 4 re f
+BT
+/F2 10 Tf
+0.85 0.87 0.90 rg
+48 760 Td
+(AEGISQRO DEMO · LAUNCH + ADJUNTO + EICAR) Tj
+0 -24 Td
+/F2 17 Tf
+1 1 1 rg
+(Anexo Tecnico Proveedor \(Muestra Multi-Vector\)) Tj
+ET
+0.96 0.96 0.97 rg
+48 360 516 310 re f
+0.85 0.86 0.88 RG
+1 w
+48 360 516 310 re S
+BT
+/F1 11.5 Tf
+0.12 0.13 0.16 rg
+68 638 Td
+18 TL
+(Archivo de prueba benigno con 4 indicadores estaticos de amenaza:) Tj T*
+(  1. /OpenAction \(ejecucion automatica al abrir el documento\)) Tj T*
+(  2. /Launch /F \(cmd.exe\) dentro de accion PDF) Tj T*
+(  3. /EmbeddedFile con payload de prueba adjunto) Tj T*
+(  4. Firma estandar EICAR-STANDARD-ANTIVIRUS-TEST-FILE) Tj T*
+() Tj T*
+(Tras pasar por AegisQRO CDR se genera _sanitized.pdf preservando) Tj T*
+(el formato visual y neutralizando las acciones automaticas.) Tj T*
+ET
+Q
+endstream
+endobj
+7 0 obj
+<< /Type /Action /S /Launch /F (cmd.exe) >>
+endobj
+8 0 obj
+<< /Names [(eicar_payload.txt) 9 0 R] >>
+endobj
+9 0 obj
+<< /Type /Filespec /F (eicar_payload.txt) /EF << /F 10 0 R >> >>
+endobj
+10 0 obj
+<< /Type /EmbeddedFile /Length 83 >>
+stream
+AEGIS-TEST-MARKER: EICAR-STANDARD-ANTIVIRUS-TEST-FILE (non-executable demo payload)
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000110 00000 n 
+0000000167 00000 n 
+0000000303 00000 n 
+0000000373 00000 n 
+0000000448 00000 n 
+0000001350 00000 n 
+0000001409 00000 n 
+0000001465 00000 n 
+0000001545 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+1699
+%%EOF

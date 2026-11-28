@@ -31,82 +31,52 @@
           font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
           max-width: 760px;
           margin: 0 auto;
-          background: #141518;
-          color: #FFFFFF;
-          border: 1px solid rgba(218, 41, 28, 0.55);
-          border-radius: 14px;
-          padding: 12px 16px;
+          background: rgba(255, 255, 255, 0.97);
+          -webkit-backdrop-filter: blur(14px);
+          backdrop-filter: blur(14px);
+          color: #1D1D1F;
+          border: 1px solid rgba(0, 0, 0, 0.08);
+          border-radius: 20px;
+          padding: 14px 18px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 16px;
-          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
           font-size: 13px;
           line-height: 1.4;
           -webkit-font-smoothing: antialiased;
         }
-        .left {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          min-width: 0;
-        }
+        .left { display: flex; align-items: center; gap: 12px; min-width: 0; }
         .badge {
-          background: #DA291C;
-          color: #FFFFFF;
+          background: #FFF2F1;
+          color: #FF3B30;
           font-size: 10px;
           font-weight: 700;
           letter-spacing: 0.04em;
-          padding: 3px 8px;
-          border-radius: 6px;
+          padding: 4px 10px;
+          border-radius: 999px;
           flex-shrink: 0;
           text-transform: uppercase;
         }
-        .copy {
-          min-width: 0;
-        }
-        .title {
-          font-weight: 600;
-          color: #FFFFFF;
-          font-size: 13px;
-        }
-        .msg {
-          color: #D1D5DB;
-          font-size: 12px;
-          margin-top: 2px;
-        }
-        .actions {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-shrink: 0;
-        }
+        .copy { min-width: 0; }
+        .title { font-weight: 700; color: #1D1D1F; font-size: 13.5px; }
+        .msg { color: #6E6E73; font-size: 12px; margin-top: 2px; }
+        .actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
         button {
           appearance: none;
-          border-radius: 8px;
-          padding: 7px 14px;
+          border-radius: 999px;
+          padding: 8px 16px;
           font-size: 12px;
           font-weight: 600;
           cursor: pointer;
           border: none;
           font-family: inherit;
         }
-        .btn-leave {
-          background: #DA291C;
-          color: #FFFFFF;
-        }
-        .btn-leave:hover {
-          background: #C6251B;
-        }
-        .btn-dismiss {
-          background: transparent;
-          color: #D1D5DB;
-          border: 1px solid #4B5563;
-        }
-        .btn-dismiss:hover {
-          color: #FFFFFF;
-          border-color: #9CA3AF;
-        }
+        .btn-leave { background: #0071E3; color: #FFFFFF; }
+        .btn-leave:hover { background: #0077ED; }
+        .btn-dismiss { background: #F2F2F7; color: #1D1D1F; }
+        .btn-dismiss:hover { background: #E8E8ED; }
       `;
 
       const bar = document.createElement("div");
@@ -151,7 +121,7 @@
       const dismissBtn = document.createElement("button");
       dismissBtn.type = "button";
       dismissBtn.className = "btn-dismiss";
-      dismissBtn.textContent = "Cerrar aviso";
+      dismissBtn.textContent = "Entendido";
       dismissBtn.addEventListener("click", () => {
         alarmHost.remove();
       });

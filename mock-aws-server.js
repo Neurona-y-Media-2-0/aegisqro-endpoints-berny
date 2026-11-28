@@ -74,79 +74,23 @@ const server = http.createServer(async (req, res) => {
   <title>AegisQRO — Laboratorio de Pruebas de Seguridad</title>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
-      background: #F5F5F7;
-      color: #1D1D1F;
-      line-height: 1.45;
-    }
-    .topbar {
-      background: #121316;
-      border-bottom: 2px solid #DA291C;
-      padding: 14px 28px;
-      color: #FFFFFF;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .brand { font-weight: 700; font-size: 14px; letter-spacing: 0.04em; }
-    .sub { font-size: 12px; color: #A1A1A6; }
-    .container { max-width: 820px; margin: 28px auto; padding: 0 20px 40px; }
-    h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
-    .intro { margin: 0 0 22px; font-size: 14px; color: #54606B; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif; background: #F5F5F7; color: #1D1D1F; line-height: 1.45; }
+    .topbar { background: #FFFFFF; border-bottom: 1px solid #E8E8ED; padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+    .sub { font-size: 12px; color: #6E6E73; }
+    .container { max-width: 820px; margin: 32px auto; padding: 0 20px 48px; }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.025em; }
+    .intro { margin: 0 0 24px; font-size: 14px; color: #6E6E73; }
     .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
-    .card {
-      background: #FFFFFF;
-      border: 1px solid rgba(0,0,0,0.08);
-      border-radius: 14px;
-      padding: 18px 20px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
-    }
-    .kicker {
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #DA291C;
-      margin-bottom: 4px;
-    }
-    .card h2 { margin: 0 0 6px; font-size: 16px; }
-    .card p { margin: 0 0 12px; font-size: 13px; color: #54606B; }
-    .btn {
-      display: inline-block;
-      appearance: none;
-      border: none;
-      border-radius: 10px;
-      background: #1D1D1F;
-      color: #FFFFFF;
-      padding: 9px 16px;
-      font-size: 13px;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    .btn:hover { background: #DA291C; }
-    .cmd-box {
-      font-family: 'SF Mono', 'Consolas', monospace;
-      font-size: 12px;
-      background: #F5F5F7;
-      border: 1px solid #E5E5EA;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      word-break: break-all;
-      color: #1D1D1F;
-    }
+    .card { background: #FFFFFF; border: 1px solid #E8E8ED; border-radius: 20px; padding: 20px 22px; }
+    .kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #FF3B30; margin-bottom: 4px; }
+    .card h2 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0 0 14px; font-size: 13px; color: #6E6E73; }
+    .btn { display: inline-block; appearance: none; border: none; border-radius: 999px; background: #0071E3; color: #FFFFFF; padding: 10px 20px; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .btn:hover { background: #0077ED; }
+    .cmd-box { font-family: 'SF Mono', 'Consolas', monospace; font-size: 12px; background: #F5F5F7; border: 1px solid #E8E8ED; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; word-break: break-all; }
     .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    input[type="password"] {
-      flex: 1;
-      min-width: 240px;
-      padding: 9px 12px;
-      border-radius: 10px;
-      border: 1px solid #D1D1D6;
-      font-size: 13px;
-    }
+    input[type="password"] { flex: 1; min-width: 240px; padding: 10px 14px; border-radius: 999px; border: 1px solid #D2D2D7; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -174,9 +118,9 @@ const server = http.createServer(async (req, res) => {
       </section>
 
       <section class="card">
-        <div class="kicker">Prueba 3 · Control de Descargas</div>
-        <h2>Descarga de Ejecutable Peligroso (.exe)</h2>
-        <p>Intenta descargar <code>factura_noviembre.exe</code>. La extensión cancelará la descarga al instante y mostrará la alerta.</p>
+        <div class="kicker">Prueba 3 · Delegación a Windows Sandbox</div>
+        <h2>Descarga Evaluada por Sandbox (.exe)</h2>
+        <p>Descarga <code>factura_noviembre.exe</code> sin bloquear al usuario en el navegador: al llegar a Descargas, AegisQRO Windows Sandbox lo analiza, detecta el payload malicioso y lo aísla.</p>
         <a class="btn" href="/factura_noviembre.exe" download="factura_noviembre.exe">Descargar factura_noviembre.exe</a>
       </section>
 

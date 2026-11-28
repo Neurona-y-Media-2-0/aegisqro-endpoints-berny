@@ -4,15 +4,11 @@
   <meta charset="UTF-8" />
   <title>AegisQRO</title>
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-font-smoothing: antialiased;
-    }
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
 
     body {
-      width: 360px;
+      width: 380px;
       margin: 0;
-      padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
       background: #F5F5F7;
       color: #1D1D1F;
@@ -21,30 +17,19 @@
     }
 
     .topbar {
-      background: #121316;
-      border-bottom: 2px solid #1E8E3E;
-      padding: 12px 16px;
+      background: #FFFFFF;
+      border-bottom: 1px solid #E8E8ED;
+      padding: 16px 20px 14px;
+    }
+
+    .topbar-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
-    .topbar.danger {
-      border-bottom-color: #DA291C;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .brand-name {
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      color: #FFFFFF;
-    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: #1D1D1F; }
 
     .status-pill {
       display: flex;
@@ -52,128 +37,70 @@
       gap: 6px;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.09);
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      color: #FFFFFF;
-    }
-
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #28CD41;
-      display: inline-block;
-    }
-
-    .dot.alert {
-      background: #DA291C;
-    }
-
-    .content {
-      padding: 14px;
-    }
-
-    /* Tarjeta Principal de Estado */
-    .status-card {
-      background: #FFFFFF;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      border-radius: 14px;
-      padding: 15px 16px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-    }
-
-    .status-card.danger {
-      background: #FFF5F5;
-      border-color: rgba(218, 41, 28, 0.28);
-    }
-
-    .status-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-    }
-
-    .status-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: rgba(30, 142, 62, 0.11);
+      background: #EAF7EE;
       color: #1E8E3E;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
     }
+    .topbar.danger .status-pill { background: #FFF2F1; color: #FF3B30; }
 
-    .status-card.danger .status-icon {
-      background: rgba(218, 41, 28, 0.12);
-      color: #DA291C;
-    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #28CD41; display: inline-block; }
+    .dot.alert { background: #FF3B30; }
 
-    .status-title {
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: -0.015em;
-      color: #1D1D1F;
-      margin: 0 0 3px;
-    }
-
-    .status-card.danger .status-title {
-      color: #DA291C;
-    }
-
-    .status-desc {
-      margin: 0;
-      font-size: 12px;
-      color: #54606B;
-      line-height: 1.45;
-    }
+    .headline { margin: 14px 0 2px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .subline { margin: 0; font-size: 12px; color: #6E6E73; }
+    .topbar.danger .subline { color: #FF3B30; }
 
     .btn-ack {
       display: none;
       margin-top: 12px;
       width: 100%;
       appearance: none;
-      background: #DA291C;
+      background: #0071E3;
       color: #FFFFFF;
       border: none;
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-size: 12px;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       transition: background-color 0.15s ease, transform 0.1s ease;
     }
+    .btn-ack:hover { background: #0077ED; }
+    .btn-ack:active { transform: scale(0.985); }
 
-    .btn-ack:hover {
-      background: #C6251B;
-    }
+    .content { padding: 16px 20px 18px; }
 
-    .btn-ack:active {
-      transform: scale(0.985);
-    }
+    .modules { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* Sección Permanente de Historial */
-    .log-section {
-      margin-top: 14px;
-    }
-
-    .log-hdr {
+    .module {
+      background: #FFFFFF;
+      border: 1px solid #E8E8ED;
+      border-radius: 18px;
+      padding: 12px 14px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      margin: 0 4px 7px;
+      gap: 10px;
     }
 
-    .log-title {
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #6E6E73;
+    .module-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #EBF4FE;
+      color: #0071E3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
+    .module-title { font-size: 12px; font-weight: 600; color: #1D1D1F; line-height: 1.2; }
+    .module-state { font-size: 10.5px; color: #1E8E3E; font-weight: 600; }
+
+    .log-section { margin-top: 16px; }
+    .log-hdr { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 8px; }
+    .log-title { font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #6E6E73; }
 
     .btn-link {
       display: none;
@@ -181,90 +108,43 @@
       background: transparent;
       border: none;
       padding: 0;
-      font-size: 11px;
-      font-weight: 500;
-      color: #6E6E73;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #0066CC;
       cursor: pointer;
     }
-
-    .btn-link:hover {
-      color: #DA291C;
-    }
+    .btn-link:hover { text-decoration: underline; }
 
     .alerts-list {
       background: #FFFFFF;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      border-radius: 14px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+      border: 1px solid #E8E8ED;
+      border-radius: 18px;
       overflow: hidden;
       max-height: 210px;
       overflow-y: auto;
     }
 
-    .alert-row {
-      padding: 11px 14px;
-      border-bottom: 1px solid #EFEFF4;
-    }
+    .alert-row { padding: 11px 14px; border-bottom: 1px solid #F0F0F5; }
+    .alert-row.unread { background: #FFF8F8; }
+    .alert-row:last-child { border-bottom: none; }
 
-    .alert-row.unread {
-      background: #FFF8F8;
-    }
-
-    .alert-row:last-child {
-      border-bottom: none;
-    }
-
-    .alert-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 3px;
-    }
-
-    .alert-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
+    .alert-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
+    .alert-title-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
 
     .state-tag {
       font-size: 9px;
       font-weight: 700;
       letter-spacing: 0.04em;
-      padding: 2px 6px;
-      border-radius: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
       flex-shrink: 0;
       text-transform: uppercase;
     }
+    .tag-new { background: #FFF2F1; color: #FF3B30; }
+    .tag-read { background: #F2F2F7; color: #6E6E73; }
 
-    .tag-new {
-      background: rgba(218, 41, 28, 0.12);
-      color: #DA291C;
-    }
-
-    .tag-read {
-      background: #F2F2F7;
-      color: #6E6E73;
-    }
-
-    .alert-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: #1D1D1F;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .alert-time {
-      font-family: 'SF Mono', 'Consolas', ui-monospace, monospace;
-      font-size: 10px;
-      color: #86868B;
-      flex-shrink: 0;
-    }
-
+    .alert-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .alert-time { font-family: 'SF Mono', 'Consolas', ui-monospace, monospace; font-size: 10px; color: #86868B; flex-shrink: 0; }
     .alert-target {
       font-family: 'SF Mono', 'Consolas', ui-monospace, monospace;
       font-size: 10.5px;
@@ -274,52 +154,61 @@
       text-overflow: ellipsis;
       margin-bottom: 2px;
     }
-
-    .alert-msg {
-      font-size: 11px;
-      color: #6E6E73;
-      line-height: 1.4;
-    }
-
-    .empty-log {
-      padding: 18px 14px;
-      text-align: center;
-      font-size: 11.5px;
-      color: #86868B;
-    }
+    .alert-msg { font-size: 11px; color: #6E6E73; line-height: 1.4; }
+    .empty-log { padding: 20px 14px; text-align: center; font-size: 11.5px; color: #86868B; }
   </style>
 </head>
 <body>
   <header id="topbar" class="topbar">
-    <div class="brand">
-      <img id="headerShield" src="icon-safe-32.png" width="18" height="18" alt="" />
-      <span class="brand-name">AEGISQRO</span>
+    <div class="topbar-row">
+      <div class="brand">
+        <img id="headerShield" src="icon-safe-32.png" width="22" height="22" alt="" />
+        <span class="brand-name">AegisQRO</span>
+      </div>
+      <div class="status-pill" role="status">
+        <span id="connDot" class="dot"></span>
+        <span id="connText">ENTORNO SEGURO</span>
+      </div>
     </div>
-    <div class="status-pill" role="status">
-      <span id="connDot" class="dot"></span>
-      <span id="connText">ENTORNO SEGURO</span>
-    </div>
+    <h1 id="statusTitle" class="headline">Entorno seguro</h1>
+    <p id="statusDesc" class="subline">
+      Tu navegador está protegido. El escudo cambiará a rojo si detectamos algún peligro.
+    </p>
+    <div id="statusIcon" hidden></div>
+    <button id="ackAlertsBtn" class="btn-ack" type="button">Marcar como revisado</button>
   </header>
 
   <main class="content">
-    <section id="statusCard" class="status-card" aria-live="polite">
-      <div class="status-row">
-        <div id="statusIcon" class="status-icon" aria-hidden="true"></div>
-        <div>
-          <h1 id="statusTitle" class="status-title">Entorno seguro</h1>
-          <p id="statusDesc" class="status-desc">
-            Tu navegador está protegido. El escudo cambiará a rojo si detectamos algún peligro.
-          </p>
+    <section id="statusCard" class="modules" aria-label="Módulos de protección">
+      <div class="module">
+        <div class="module-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
         </div>
+        <div><div class="module-title">Sitios y enlaces</div><div class="module-state">Activo</div></div>
       </div>
-      <button id="ackAlertsBtn" class="btn-ack" type="button">
-        Marcar como revisado (volver a escudo verde)
-      </button>
+      <div class="module">
+        <div class="module-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
+        </div>
+        <div><div class="module-title">Descargas</div><div class="module-state">Activo</div></div>
+      </div>
+      <div class="module">
+        <div class="module-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        </div>
+        <div><div class="module-title">Contraseñas</div><div class="module-state">Activo</div></div>
+      </div>
+      <div class="module">
+        <div class="module-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/></svg>
+        </div>
+        <div><div class="module-title">Portapapeles</div><div class="module-state">Activo</div></div>
+      </div>
     </section>
 
     <section class="log-section">
       <div class="log-hdr">
-        <span class="log-title">HISTORIAL DE ALERTAS (<span id="logCount">0</span>)</span>
+        <span class="log-title">Historial de alertas (<span id="logCount">0</span>)</span>
         <button id="clearLogBtn" class="btn-link" type="button">Vaciar historial</button>
       </div>
       <div id="alertsList" class="alerts-list" role="log"></div>

@@ -1,0 +1,74 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /OpenAction 7 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 797 >>
+stream
+q
+0.07 0.07 0.09 rg
+0 712 612 80 re f
+0.85 0.16 0.11 rg
+0 708 612 4 re f
+BT
+/F2 10 Tf
+0.85 0.87 0.90 rg
+48 760 Td
+(AEGISQRO DEMO · MUESTRA CON JAVASCRIPT EMBEBIDO) Tj
+0 -24 Td
+/F2 17 Tf
+1 1 1 rg
+(Aviso Fiscal Urgente - Revision de Saldo \(Muestra JS\)) Tj
+ET
+0.96 0.96 0.97 rg
+48 360 516 310 re f
+0.85 0.86 0.88 RG
+1 w
+48 360 516 310 re S
+BT
+/F1 11.5 Tf
+0.12 0.13 0.16 rg
+68 638 Td
+18 TL
+(Archivo de prueba benigno para el modulo PDF + CDR.) Tj T*
+() Tj T*
+(Accion embebida en diccionario PDF:) Tj T*
+(  - /OpenAction -> /S /JavaScript) Tj T*
+(  - /JS \(app.alert\('AegisQRO Demo: Script JavaScript bloqueado'\);\)) Tj T*
+() Tj T*
+(Al pasar por aegis-windows-agent, este archivo debe ser detectado,) Tj T*
+(reportado a AWS y neutralizado en 02_Factura_Trampa_JavaScript_sanitized.pdf.) Tj T*
+ET
+Q
+endstream
+endobj
+7 0 obj
+<< /Type /Action /S /JavaScript /JS (app.alert('AegisQRO Demo: Script JavaScript embebido bloqueado por CDR');) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000076 00000 n 
+0000000133 00000 n 
+0000000269 00000 n 
+0000000339 00000 n 
+0000000414 00000 n 
+0000001261 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1391
+%%EOF

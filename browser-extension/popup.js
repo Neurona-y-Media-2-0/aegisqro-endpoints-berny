@@ -71,7 +71,6 @@ function render(alertLog) {
     headerShield.src = "icon-alert-32.png";
     dot.className = "dot alert";
     connText.textContent = "ATENCIÓN REQUERIDA";
-    card.className = "status-card danger";
     icon.innerHTML = ICON_SHIELD_ALERT;
     title.textContent = "Atención requerida";
     desc.textContent = unreadCount > 0
@@ -83,7 +82,6 @@ function render(alertLog) {
     headerShield.src = "icon-safe-32.png";
     dot.className = "dot";
     connText.textContent = "ENTORNO SEGURO";
-    card.className = "status-card";
     icon.innerHTML = ICON_SHIELD_OK;
     title.textContent = "Entorno seguro";
     desc.textContent = "Tu navegador está protegido. El escudo cambiará a rojo si detectamos algún peligro.";
